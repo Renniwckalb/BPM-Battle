@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bpm-battle-v1.0.0.1';
+const CACHE_NAME = 'bpm-battle-v1.0.0.2';
 
 // Liste de tous les fichiers de ton jeu à sauvegarder sur le téléphone
 const FILES_TO_CACHE = [
