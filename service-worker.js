@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bpm-battle-v1.0.1.1';
+const CACHE_NAME = 'bpm-battle-v1.0.2';
 
 // Liste de tous les fichiers de ton jeu
 const FILES_TO_CACHE = [
@@ -14,7 +14,8 @@ const FILES_TO_CACHE = [
     './engine.js',
     './input.js',
     './config.js',
-    './manifest.json'
+    './manifest.json',
+    './lang.js'
 ];
 
 // INSTALLATION
