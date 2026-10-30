@@ -104,7 +104,8 @@ export const DOM = {
     bpmQueueDetailed: document.getElementById("setting-queue-detailed"),
     bpmQueueDetailedContainer: document.getElementById("setting-queue-detailed-container"),
     
-    bpmTempo: document.getElementById("setting-bpm-tempo")
+    bpmTempo: document.getElementById("setting-bpm-tempo"),
+    moveRangeCheckbox: document.getElementById("setting-move-range")
 };
 
 // Fonction interne pour gérer un joueur spécifique

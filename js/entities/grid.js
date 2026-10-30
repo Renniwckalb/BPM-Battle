@@ -1,6 +1,7 @@
 import Tile from './tile.js';
 import { SpecialAttacks } from '../core/attack.js';
-
+import { SpecialRules } from '../core/rules.js';
+import { ThemeColors } from '../core/config.js';
 export default class Grid {
     constructor(x, y, cellSize, color, layout) {
         this.x = x;
@@ -113,10 +114,13 @@ export default class Grid {
                 let caseY = this.y + (r * this.cellSize);
 
                 if (tile.isAttacked) {
-                    ctx.fillStyle = "rgba(255, 0, 0, 0.6)";
+                    ctx.fillStyle = ThemeColors.ATTACKED;
+                    ctx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
+                } else if (tile.isReachable) {
+                    ctx.fillStyle = ThemeColors.REACHABLE;
                     ctx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
                 } else if (this.selectedCol === c && (this.selectedRow === -1 || this.selectedRow === r)) {
-                    ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+                    ctx.fillStyle = ThemeColors.SELECTED;
                     ctx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
                 }
             }
@@ -294,5 +298,22 @@ export default class Grid {
         }
         
         return null;
+    }
+
+    highlightValidMoves(player) {
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                let tile = this.tiles[r][c];
+                tile.isReachable = tile.active && player.canMoveTo(c, r) && SpecialRules.canMove(player, c, r);
+            }
+        }
+    }
+
+    clearHighlights() {
+        for (let r = 0; r < this.rows; r++) {
+            for (let c = 0; c < this.cols; c++) {
+                this.tiles[r][c].isReachable = false;
+            }
+        }
     }
 }

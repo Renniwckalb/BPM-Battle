@@ -16,6 +16,7 @@ const FILES_TO_CACHE = [
     './js/core/config.js',
     './js/core/engine.js',
     './js/core/attack.js',
+    './js/core/rules.js',
     
     // Entities
     './js/entities/grid.js',

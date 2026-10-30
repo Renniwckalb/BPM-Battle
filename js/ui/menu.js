@@ -23,7 +23,8 @@ function getSettingsFromUI() {
         MODE_BPM: DOM.bpmCheckbox.checked,
         BPM_TEMPO: Math.max(300, Math.min(3000, isNaN(tempoInput) ? 1000 : tempoInput)),
         BPM_QUEUE_SIZE: Math.max(0, Math.min(4, isNaN(queueSizeInput) ? 2 : queueSizeInput)),
-        BPM_QUEUE_DETAILED: DOM.bpmQueueDetailed.checked
+        BPM_QUEUE_DETAILED: DOM.bpmQueueDetailed.checked,
+        LIMITED_MOVE_RANGE: DOM.moveRangeCheckbox.checked
     };
 }
 
@@ -351,6 +352,7 @@ export function setupMenu(engine) {
         DOM.bpmTempo.value = preset.BPM_TEMPO;
         DOM.bpmQueueSize.value = preset.BPM_QUEUE_SIZE;
         DOM.bpmQueueDetailed.checked = preset.BPM_QUEUE_DETAILED || false;
+        DOM.moveRangeCheckbox.checked = preset.LIMITED_MOVE_RANGE || false;
         
         // Déclencher un événement de changement pour mettre à jour l'affichage si nécessaire
         DOM.bpmCheckbox.dispatchEvent(new Event('change'));

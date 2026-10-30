@@ -17,6 +17,8 @@ export default class Player {
         this.visualCol = startCol;
         this.visualRow = startRow;
         
+        this.moveRange = 1;
+        
         this.placeAt(startCol, startRow);
     }
 

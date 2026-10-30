@@ -5,9 +5,10 @@ import * as UI from '../ui/ui.js';
 import Renderer from './renderer.js';
 import * as Network from '../systems/network.js';
 import TutorialManager from '../systems/tutorial.js';
-import { GameConfig, updateConfig } from './config.js';
+import { GameConfig, updateConfig, ThemeColors } from './config.js';
 import AudioManager from '../systems/audio.js';
 import { LayoutPresets } from './preset.js';
+import { SpecialRules } from './rules.js';
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -39,14 +40,14 @@ export default class GameEngine {
         this.remoteRematchReady = false;
         
         // Entités
-        this.gridPlayer1 = new Grid(0, 0, 0, colorGridP1, LayoutPresets.classicLayout);
-        this.gridPlayer2 = new Grid(0, 0, 0, colorGridP2, LayoutPresets.classicLayout);
+        this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, LayoutPresets.classicLayout);
+        this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, LayoutPresets.classicLayout);
 
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
-
-        this.p1 = new Player(this.gridPlayer1, startCol, startRow, colorP1);
-        this.p2 = new Player(this.gridPlayer2, startCol, startRow, colorP2);
+        
+        this.p1 = new Player(this.gridPlayer1, startCol, startRow, ThemeColors.P1);
+        this.p2 = new Player(this.gridPlayer2, startCol, startRow, ThemeColors.P2);
         
         // Tutoriel
         this.tutorial = new TutorialManager(this);
@@ -108,15 +109,17 @@ export default class GameEngine {
     resetGame() {
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
-
-        // Variables des joueurs
-        this.p1.hp = GameConfig.MAX_HP;
+        
+        this.gridPlayer1.clearHighlights();
+        this.gridPlayer2.clearHighlights();
+        // Variables des joueurs        this.p1.hp = GameConfig.MAX_HP;
         this.p1.energy = 0;
         this.p2.hp = GameConfig.MAX_HP;
         this.p2.energy = 0;
         this.p1.moveTo(startCol, startRow);
         this.p2.moveTo(startCol, startRow);
-        this.isResolving = false;
+        SpecialRules.initPlayer(this.p1);
+        SpecialRules.initPlayer(this.p2);        this.isResolving = false;
         
         // Variables de la pile
         this.p1ActionQueue = Array(GameConfig.BPM_QUEUE_SIZE).fill(null);
@@ -166,6 +169,15 @@ export default class GameEngine {
         this.gridPlayer1.selectedRow = -1;
         this.gridPlayer2.selectedCol = -1;
         this.gridPlayer2.selectedRow = -1;
+
+        this.gridPlayer1.clearHighlights();
+        this.gridPlayer2.clearHighlights();
+
+        if (action === "mouvement") {
+            let myGrid = (this.myRole === "p2") ? this.gridPlayer2 : this.gridPlayer1;
+            let me = (this.myRole === "p2") ? this.p2 : this.p1;
+            myGrid.highlightValidMoves(me);
+        }
     }
 
     // Gère les entrées du joueur en fonction de l'action actuelle et de la grille cliquée
@@ -200,6 +212,8 @@ export default class GameEngine {
     submitAction(myActionChoice) {
         this.isResolving = true;
         this.actionActuelle = null;
+        this.gridPlayer1.clearHighlights();
+        this.gridPlayer2.clearHighlights();
         UI.resetActionButtons();
         
         if (this.gameMode === "tutorial") { 
@@ -337,6 +351,10 @@ export default class GameEngine {
         if (p2Action.type === "recharge") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Action);
         await wait(150);
 
+        // Gestion pour les déplacements limités
+        SpecialRules.onTurnEnd(this.p1, p1Action);
+        SpecialRules.onTurnEnd(this.p2, p2Action);
+
         // Gestion de la file d'attente des attaques
         let p1QueuedAttack = p1Action.type.startsWith("attaque") ? p1Action : null;
         let p2QueuedAttack = p2Action.type.startsWith("attaque") ? p2Action : null;
@@ -469,6 +487,9 @@ export default class GameEngine {
 
         if (p1Act.type === "mouvement") this.p1.moveTo(p1Act.col, p1Act.row);
         if (p2Act.type === "mouvement") this.p2.moveTo(p2Act.col, p2Act.row);
+
+        SpecialRules.onTurnEnd(this.p1, p1Act);
+        SpecialRules.onTurnEnd(this.p2, p2Act);
 
         let p1QueuedAttack = p1Act.type.startsWith("attaque") ? p1Act : null;
         let p2QueuedAttack = p2Act.type.startsWith("attaque") ? p2Act : null;
