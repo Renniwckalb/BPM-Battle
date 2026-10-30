@@ -2,6 +2,10 @@ import { GameConfig } from '../core/config.js';
 import * as UI from '../ui/ui.js';
 import { SpecialRules } from '../core/rules.js';
 
+/**
+ * Configure les écouteurs d'événements pour les boutons d'action et les clics sur le terrain
+ * @param {GameEngine} engine : Instance du moteur de jeu
+ */
 export function setupControls(engine) {
     const uiContainer = document.getElementById("ui-container");
     

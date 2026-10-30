@@ -13,7 +13,12 @@ const peerOptions = {
     }
 };
 
-// Fonction pour héberger une partie
+/**
+ * Crée une salle multijoueur PeerJS et attend la connexion d'un adversaire
+ * @param {Function} onRoomCreated : Callback recevant le code de la salle généré
+ * @param {Function} onPlayerJoined : Callback appelé à la connexion du client
+ * @param {Function} onDataReceived : Callback traitant les données reçues
+ */
 export function hostGame(onRoomCreated, onPlayerJoined, onDataReceived) {
     let code = Math.floor(1000 + Math.random() * 9000).toString();
     peer = new Peer('bpm-' + code, peerOptions);
@@ -38,7 +43,12 @@ export function hostGame(onRoomCreated, onPlayerJoined, onDataReceived) {
     });
 }
 
-// Fonction pour rejoindre une partie
+/**
+ * Rejoint une salle multijoueur existante via son code
+ * @param {string} code : Code à 4 chiffres de la salle
+ * @param {Function} onConnected : Callback appelé une fois connecté à l'hôte
+ * @param {Function} onDataReceived : Callback traitant les données reçues
+ */
 export function joinGame(code, onConnected, onDataReceived) {
     peer = new Peer(peerOptions);
     
@@ -56,14 +66,19 @@ export function joinGame(code, onConnected, onDataReceived) {
     });
 }
 
-// Fonction pour envoyer des données à l'adversaire
+/**
+ * Envoie un objet de données à l'adversaire connecté
+ * @param {Object} data : Données à transmettre
+ */
 export function sendData(data) {
     if (conn) {
         conn.send(data);
     }
 }
 
-// Fonction pour fermer proprement la connexion
+/**
+ * Ferme la connexion active et détruit l'instance PeerJS
+ */
 export function closeNetwork() {
     if (conn) conn.close();
     if (peer) peer.destroy();
@@ -71,7 +86,10 @@ export function closeNetwork() {
     conn = null;
 }
 
-// Permet de vérifier si on est actuellement connecté
+/**
+ * Vérifie si une connexion pair-à-pair est active
+ * @return {boolean} Vrai si connecté à un pair
+ */
 export function isConnected() {
     return conn !== null;
 }

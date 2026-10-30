@@ -1,5 +1,6 @@
 /* Couleur */
 :root {
+    /* Entités et Grilles */
     --color-p1: #2196F3;
     --color-p2: #FF9800;
     --color-grid-p1: #4CAF50;
@@ -7,15 +8,31 @@
     --color-cell-reachable: rgba(33, 150, 243, 0.45);
     --color-cell-attacked: rgba(255, 0, 0, 0.6);
     --color-cell-selected: rgba(255, 255, 255, 0.3);
+
+    /* Boutons de Menu */
+    --color-btn-purple: #9C27B0;
+    --color-btn-green: #4CAF50;
+    --color-btn-blue: #2196F3;
+
+    /* HUD */
+    --color-bg: #1e1e1e;
+    --color-btn-bg: #333333;
+    --color-btn-border: #555555;
+    --color-btn-text: #FFFFFF;
+    --color-btn-active-bg: #4CAF50;
+    --color-btn-active-border: #FFFFFF;
+    --color-btn-disabled-bg: #555555;
+    --color-btn-disabled-border: #444444;
+    --color-btn-disabled-text: #888888;
 }
 
 [hidden] {
     display: none !important;
 }
 
-.btn-purple { background-color: #9C27B0;}
-.btn-green  { background-color: #4CAF50;}
-.btn-blue   { background-color: #2196F3;}
+.btn-purple { background-color: var(--color-btn-purple); }
+.btn-green  { background-color: var(--color-btn-green); }
+.btn-blue   { background-color: var(--color-btn-blue); }
 
 /* BASE DU JEU */
 body {
@@ -50,9 +67,9 @@ canvas {
 }
 
 .btn-action {
-    background-color: #333;
-    color: white;
-    border: 2px solid #555;
+    background-color: var(--color-btn-bg);
+    color: var(--color-btn-text);
+    border: 2px solid var(--color-btn-border);
     padding: 10px 5px;
     border-radius: 8px;
     font-size: clamp(12px, 3.5vw, 18px);
@@ -63,22 +80,22 @@ canvas {
 }
 
 .btn-action.actif {
-    background-color: #4CAF50;
-    border-color: white;
+    background-color: var(--color-btn-active-bg);
+    border-color: var(--color-btn-active-border);
 }
 
 /* Style pour les boutons bloqués */
 .btn-action.disabled {
-    background-color: #555;
-    color: #888;
-    border-color: #444;
+    background-color: var(--color-btn-disabled-bg);
+    color: var(--color-btn-disabled-text);
+    border-color: var(--color-btn-disabled-border);
     opacity: 0.6;
     pointer-events: none;
 }
 
 .btn-menu.inactive {
-    background-color: #555 !important;
-    color: #888 !important;
+    background-color: var(--color-btn-disabled-bg) !important;
+    color: var(--color-btn-disabled-text) !important;
     opacity: 0.6;
     box-shadow: none;
     filter: none;
@@ -149,7 +166,7 @@ canvas {
 
 .btn-menu {
     width: 100%;
-    color: white;
+    color: var(--color-btn-text);
     border: none;
     padding: 15px 20px;
     font-size: clamp(16px, 4vw, 22px);

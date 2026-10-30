@@ -10,6 +10,9 @@ let lastState = {
     isResolving: null
 };
 
+/**
+ * Réinitialise le cache d'état du HUD pour forcer son rafraîchissement
+ */
 export function resetHUDState() {
     lastState = {
         p1Energy: -1,
@@ -108,7 +111,11 @@ export const DOM = {
     moveRangeCheckbox: document.getElementById("setting-move-range")
 };
 
-// Fonction interne pour gérer un joueur spécifique
+/**
+ * Met à jour l'affichage des cœurs de vie d'un joueur
+ * @param {string} playerId : Identifiant du joueur ("p1" ou "p2")
+ * @param {number} hp : Points de vie actuels
+ */
 function updatePlayerHearts(playerId, hp) {
     const hearts = document.querySelectorAll(`#stats-${playerId} .heart`);
     const extraHpSpan = document.querySelector(`#stats-${playerId} .extra-hp`);
@@ -125,7 +132,13 @@ function updatePlayerHearts(playerId, hp) {
     }
 }
 
-// Met à jour l'interface des joueurs
+/**
+ * Met à jour les compteurs d'énergie, de vie et l'état des boutons d'action
+ * @param {string} myRole : Rôle du joueur local ("p1" ou "p2")
+ * @param {Player} p1 : Instance du joueur 1
+ * @param {Player} p2 : Instance du joueur 2
+ * @param {boolean} isResolving : Indique si un tour est en cours de résolution
+ */
 export function updateHUD(myRole, p1, p2, isResolving) {
     // Mise à jour de l'énergie
     let energyChanged = false;
@@ -184,17 +197,26 @@ export function updateHUD(myRole, p1, p2, isResolving) {
     }
 }
 
-// Fonction pour verrouiller tous les boutons d'un coup
+/**
+ * Désactive tous les boutons d'action du HUD
+ */
 export function lockAllActions() {
     DOM.boutons.forEach(b => b.classList.add("disabled"));
 }
 
-// Actualise l'état des boutons d'actions
+/**
+ * Retire la surbrillance d'activation sur tous les boutons d'action.
+ */
 export function resetActionButtons() {
     DOM.boutons.forEach(b => b.classList.remove("actif"));
 }
 
-// Affiche écran de fin
+/**
+ * Affiche l'écran de fin de partie avec le résultat (Victoire, Défaite, Égalité)
+ * @param {string} myRole : Rôle du joueur local ("p1" ou "p2")
+ * @param {Player} p1 : Instance du joueur 1
+ * @param {Player} p2 : Instance du joueur 2
+ */
 export function showGameOver(myRole, p1, p2) {
     DOM.endScreen.hidden = false;
     DOM.btnRestart.hidden = false; 
@@ -212,7 +234,10 @@ export function showGameOver(myRole, p1, p2) {
     }
 }
 
-// Affiche l'ecran titre
+/**
+ * Masque l'écran de jeu ou de fin et affiche le menu principal
+ * @param {string} [targetMenu="base"] : Sous-menu à ouvrir ("base" ou "multiplayer")
+ */
 export function showMainMenu(targetMenu = "base") {
     DOM.endScreen.hidden = true;
     DOM.mainMenu.hidden = false;
@@ -239,7 +264,11 @@ export function showMainMenu(targetMenu = "base") {
     DOM.tutorialBox.hidden = true;
     updateTutorialStep(0, 0);
 }
-// Prépare les éléments pour la début de partie
+
+/**
+ * Masque le menu principal et positionne les conteneurs de statistiques selon le rôle
+ * @param {string} myRole : Rôle du joueur local ("p1" ou "p2")
+ */
 export function prepareStartGame(myRole) {
     DOM.mainMenu.hidden = true;
     if (myRole === "p2") {
@@ -251,7 +280,12 @@ export function prepareStartGame(myRole) {
     }
 }
 
-// Gère le texte et la surbrillance dynamique
+/**
+ * Met à jour le texte du tutoriel et met en surbrillance les éléments d'interface correspondants
+ * @param {number} stepNumber : Numéro de l'étape actuelle
+ * @param {number} [p1Energy=0] : Énergie actuelle du joueur 1
+ * @param {boolean} [isFail=false] : Indique si le joueur s'est trompé d'action
+ */
 export function updateTutorialStep(stepNumber, p1Energy = 0, isFail = false) {
     if ((stepNumber > 0 && stepNumber <= 15) || (stepNumber >= 20 && stepNumber <= 25)) {
         let textKey = isFail ? `tut_fail_${stepNumber}` : `tut_${stepNumber}`;
@@ -303,10 +337,10 @@ export function updateTutorialStep(stepNumber, p1Energy = 0, isFail = false) {
 }
 
 /**
- * Crée un bouton d'action contenant un sprite SVG centré.
- * @param {string} actionName - L'action rattachée (ex: "attaque_normale")
- * @param {string} iconId - L'ID du symbol SVG (ex: "icon-sword")
- * @returns {HTMLButtonElement} Le bouton prêt à être inséré dans le DOM
+ * Crée un bouton d'action contenant un sprite SVG centré
+ * @param {string} actionName : L'action rattachée (ex: "attaque_normale")
+ * @param {string} iconId : L'ID du symbol SVG (ex: "icon-sword")
+ * @returns {HTMLButtonElement} : Le bouton prêt à être inséré dans le DOM
  */
 export function createSvgButton(actionName, iconId) {
     // Création du bouton classique

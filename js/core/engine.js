@@ -10,16 +10,18 @@ import AudioManager from '../systems/audio.js';
 import { LayoutPresets } from './preset.js';
 import { SpecialRules } from './rules.js';
 
+/**
+ * Met en pause l'exécution pendant une durée donnée
+ * @param {number} ms : Durée en millisecondes
+ * @return {Promise<void>} Promesse résolue après le délai
+ */
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default class GameEngine {
+    /**
+     * Initialise l'état du jeu, les entités et les sous-systèmes
+     */
     constructor() {
-        const rootStyles = getComputedStyle(document.documentElement);
-        const colorGridP1 = rootStyles.getPropertyValue('--color-grid-p1').trim() || '#4CAF50';
-        const colorGridP2 = rootStyles.getPropertyValue('--color-grid-p2').trim() || '#F44336';
-        const colorP1 = rootStyles.getPropertyValue('--color-p1').trim() || '#2196F3';
-        const colorP2 = rootStyles.getPropertyValue('--color-p2').trim() || '#FF9800';
-
         this.canvas = document.getElementById("gameCanvas");
         this.ctx = this.canvas.getContext("2d");
         
@@ -40,8 +42,9 @@ export default class GameEngine {
         this.remoteRematchReady = false;
         
         // Entités
-        this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, LayoutPresets.classicLayout);
-        this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, LayoutPresets.classicLayout);
+        const layout = LayoutPresets[GameConfig.MAP_LAYOUT] || LayoutPresets.classicLayout;
+        this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, layout);
+        this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, layout);
 
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
@@ -67,7 +70,11 @@ export default class GameEngine {
         this.renderer = new Renderer(this);
     }
 
-    // Démarre le jeu avec le mode et le rôle spécifiés
+    /**
+     * Démarre une partie avec le mode et le rôle spécifiés
+     * @param {string} mode : Mode de jeu ("ai", "pvp", "tutorial", "tutorial_bpm")
+     * @param {string} role : Rôle du joueur local ("p1" ou "p2")
+     */
     startGame(mode, role) {
         this.audio.init();
         this.gameMode = mode;
@@ -105,21 +112,33 @@ export default class GameEngine {
         this.renderer.resizeCanvas();
     }
 
-    // Réinitialise l'état du jeu pour un nouveau départ
+    /**
+     * Réinitialise les statistiques, les grilles et l'état du jeu
+     */
     resetGame() {
+        const layout = LayoutPresets[GameConfig.MAP_LAYOUT] || LayoutPresets.classicLayout;
+        if (this.gridPlayer1.layout !== layout) {
+            this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, layout);
+            this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, layout);
+            this.p1.grid = this.gridPlayer1;
+            this.p2.grid = this.gridPlayer2;
+            this.renderer.resizeCanvas();
+        }
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
         
         this.gridPlayer1.clearHighlights();
         this.gridPlayer2.clearHighlights();
-        // Variables des joueurs        this.p1.hp = GameConfig.MAX_HP;
+        // Variables des joueurs
+        this.p1.hp = GameConfig.MAX_HP;
         this.p1.energy = 0;
         this.p2.hp = GameConfig.MAX_HP;
         this.p2.energy = 0;
         this.p1.moveTo(startCol, startRow);
         this.p2.moveTo(startCol, startRow);
         SpecialRules.initPlayer(this.p1);
-        SpecialRules.initPlayer(this.p2);        this.isResolving = false;
+        SpecialRules.initPlayer(this.p2);
+        this.isResolving = false;
         
         // Variables de la pile
         this.p1ActionQueue = Array(GameConfig.BPM_QUEUE_SIZE).fill(null);
@@ -138,10 +157,12 @@ export default class GameEngine {
         UI.resetHUDState();
     }
 
-    // Redémarre le jeu après un match terminé
+    /**
+     * Relance une partie après l'écran de fin
+     */
     doRestartGame() {
         this.resetGame();
-        UI.DOM.endScreen.style.display = "none";
+        UI.DOM.endScreen.hidden = true;
         this.localRematchReady = false;
         this.remoteRematchReady = false;
         this.gameState = "playing";
@@ -151,7 +172,10 @@ export default class GameEngine {
         }
     }
 
-    // Retourne au menu principal après un match terminé
+    /**
+     * Ferme la partie en cours et retourne au menu principal
+     * @param {string} [targetMenu="base"] : Sous-menu à afficher
+     */
     returnToMainMenu(targetMenu = "base") {
         this.resetGame();
         Network.closeNetwork();
@@ -162,7 +186,10 @@ export default class GameEngine {
         this.gameMode = null;
     }
 
-    // Définit l'action actuelle que le joueur peut effectuer
+    /**
+     * Définit l'action sélectionnée par le joueur et affiche les aides visuelles
+     * @param {string} action : Type d'action sélectionné
+     */
     setAction(action) {
         this.actionActuelle = action;
         this.gridPlayer1.selectedCol = -1;
@@ -180,35 +207,10 @@ export default class GameEngine {
         }
     }
 
-    // Gère les entrées du joueur en fonction de l'action actuelle et de la grille cliquée
-    handleInput(clientX, clientY) {
-        if (this.gameState !== "playing" || this.isResolving || !this.actionActuelle) return;
-
-        let myGrid = (this.myRole === "p1") ? this.gridPlayer1 : this.gridPlayer2;
-        let oppGrid = (this.myRole === "p1") ? this.gridPlayer2 : this.gridPlayer1;
-        let me = (this.myRole === "p1") ? this.p1 : this.p2;
-        let myActionChoice = null;
-
-        let clickedMy = myGrid.getClickedCell(clientX, clientY);
-        let clickedOpp = oppGrid.getClickedCell(clientX, clientY);
-
-        if (this.actionActuelle === "mouvement" && clickedMy) myActionChoice = { type: "mouvement", col: clickedMy.col, row: clickedMy.row };
-        if (this.actionActuelle === "recharge" && clickedMy) myActionChoice = { type: "recharge" };
-        if (this.actionActuelle === "attaque_normale" && me.energy >= 1 && clickedOpp) myActionChoice = { type: "attaque_normale", col: clickedOpp.col, row: clickedOpp.row };
-        if (this.actionActuelle === "attaque_special" && me.energy >= GameConfig.COST_SPECIAL_ATTACK && clickedOpp) {
-            myActionChoice = { 
-                type: "attaque_special", 
-                id: me.specialAttack,
-                col: clickedOpp.col, 
-                row: clickedOpp.row 
-            };
-        }
-        if (myActionChoice) {
-            this.submitAction(myActionChoice);
-        }
-    }
-
-    // Soumet l'action choisie par le joueur et gère la synchronisation avec l'autre joueur ou l'IA
+    /**
+     * Enregistre l'action choisie par le joueur et gère la synchronisation
+     * @param {Object} myActionChoice : Action validée par le joueur
+     */
     submitAction(myActionChoice) {
         this.isResolving = true;
         this.actionActuelle = null;
@@ -260,7 +262,10 @@ export default class GameEngine {
         }
     }
 
-    // Gère les données reçues du réseau et agit en conséquence
+    /**
+     * Traite les messages reçus via le réseau PeerJS
+     * @param {Object} data : Données reçues de l'adversaire
+     */
     handleNetworkData(data) {
         if (data.type === "config") {
             updateConfig(data.settings);
@@ -309,9 +314,11 @@ export default class GameEngine {
         }
     }
 
-    // Vérifie si le tick actuel contient les actions des deux joueurs
+    /**
+     * Vérifie si les deux joueurs ont envoyé leur action pour résoudre le tour
+     * @param {number} tick : Numéro du tour à vérifier
+     */
     checkTickReady(tick) {
-        // Vérifie si le tick actuel contient les actions des deux joueurs
         if (tick === this.currentTick && this.p1BufferedActions.has(tick) && this.p2BufferedActions.has(tick)) {
             const p1Act = this.p1BufferedActions.get(tick);
             const p2Act = this.p2BufferedActions.get(tick);
@@ -319,19 +326,28 @@ export default class GameEngine {
         }
     }
 
-    // Vérifie si le tick actuel contient les actions des deux joueurs en mode BPM
+    /**
+     * Vérifie si les actions du tour BPM sont prêtes des deux côtés
+     * @param {number} tick : Numéro du tick BPM à vérifier
+     */
     checkBpmReady(tick) {
         if (tick === this.currentTick && this.p1BufferedActions.has(tick) && this.p2BufferedActions.has(tick)) {
             this.resolveBpmTurn();
         }
     }
 
-    // Avance le tutoriel si le mode tutoriel est actif
+    /**
+     * Fait avancer le tutoriel
+     */
     advanceTutorial() {
         if (this.tutorial) this.tutorial.advanceClick();
     }
 
-    // Déduit l'énergie appropriée en fonction du type d'attaque
+    /**
+     * Déduit l'énergie appropriée en fonction du type d'attaque
+     * @param {Player} player : Joueur qui attaque
+     * @param {Object} attack : Objet représentant l'attaque 
+     */
     consumeAttackEnergy(player, attack) {
         if (!attack) return;
         if (attack.type === "attaque_normale") player.energy -= GameConfig.COST_NORMAL_ATTACK;
@@ -339,66 +355,19 @@ export default class GameEngine {
     }
 
     
-    // Résout un tour de jeu en exécutant les actions des deux joueurs
+    /**
+     * Résout un tour de jeu en exécutant les actions des deux joueurs
+     * @param {Object} p1Action : Action du joueur 1
+     * @param {Object} p2Action : Action du joueur 2
+     * @return {Promise<void>}
+     */
     async resolveTurn(p1Action, p2Action) {
-        // Mouvement
-        if (p1Action.type === "mouvement") Combat.executeAction(this.p1, this.p2, this.gridPlayer2, p1Action);
-        if (p2Action.type === "mouvement") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Action);
-        await wait(150);
-
-        // Recharge
-        if (p1Action.type === "recharge") Combat.executeAction(this.p1, this.p2, this.gridPlayer2, p1Action);
-        if (p2Action.type === "recharge") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Action);
-        await wait(150);
-
-        // Gestion pour les déplacements limités
-        SpecialRules.onTurnEnd(this.p1, p1Action);
-        SpecialRules.onTurnEnd(this.p2, p2Action);
-
-        // Gestion de la file d'attente des attaques
-        let p1QueuedAttack = p1Action.type.startsWith("attaque") ? p1Action : null;
-        let p2QueuedAttack = p2Action.type.startsWith("attaque") ? p2Action : null;
-
-        // Déduction de l'énergie pour les attaques
-        this.consumeAttackEnergy(this.p1, p1QueuedAttack);
-        this.consumeAttackEnergy(this.p2, p2QueuedAttack);
-
-        let p1IncomingAttack = null;
-        let p2IncomingAttack = null;
-
-        if (GameConfig.BPM_QUEUE_SIZE === 0) {
-            p1IncomingAttack = p1QueuedAttack;
-            p2IncomingAttack = p2QueuedAttack;
-        } else {
-            p1IncomingAttack = this.p1ActionQueue.shift();
-            p2IncomingAttack = this.p2ActionQueue.shift();
-            this.p1ActionQueue.push(p1QueuedAttack);
-            this.p2ActionQueue.push(p2QueuedAttack);
-        }
-
-        this.queueSlideAnim = 1.0; // Déclenche l'animation de glissement
-
-        // Résolution des attaques sortantes avec la méthode BPM (qui ne déduit pas d'énergie)
-        Combat.applyBpmAttack(p1IncomingAttack, this.p2, this.gridPlayer2);
-        Combat.applyBpmAttack(p2IncomingAttack, this.p1, this.gridPlayer1);
-        await wait(300);
-
-        this.gridPlayer1.selectedCol = -1;
-        this.gridPlayer1.selectedRow = -1;
-        this.gridPlayer2.selectedCol = -1;
-        this.gridPlayer2.selectedRow = -1;
-
-        if (this.gameMode === "tutorial") this.tutorial.verifyTurn();
-
-        if (this.p1.hp > 0 && this.p2.hp > 0) {
-            this.isResolving = false;
-            this.currentTick++;
-        } else {
-            UI.showGameOver(this.myRole, this.p1, this.p2);
-            this.gameState = "end";
-        }
+        await this.processTurnActions(p1Action, p2Action, false);
     }
 
+    /**
+     * Démarre la boucle temporelle du mode BPM
+     */
     startBpmLoop() {
         this.bpmBeat = 0;
         this.p1ActionQueue = Array(GameConfig.BPM_QUEUE_SIZE).fill(null);
@@ -412,6 +381,9 @@ export default class GameEngine {
         this.bpmRafId = requestAnimationFrame((time) => this.bpmTickRaf(time));
     }
 
+    /**
+     * Arrête la boucle temporelle du mode BPM
+     */
     stopBpmLoop() {
         if (this.bpmRafId) {
             cancelAnimationFrame(this.bpmRafId);
@@ -419,12 +391,16 @@ export default class GameEngine {
         }
     }
 
+    /**
+     * Calcule le temps écoulé pour déclencher les battements BPM
+     * @param {number} currentTime : Temps actuel fourni par requestAnimationFrame
+     */
     bpmTickRaf(currentTime) {
-        if (!this.bpmRafId) return; // Stoppe la boucle si annulée
+        if (!this.bpmRafId) return;
 
         let elapsed = currentTime - this.lastBpmTime;
         
-        // Exécute autant de ticks que nécessaire si l'onglet était inactif
+        // Execute autant de ticks que nécessaire si l'onglet était inactif
         while (elapsed >= GameConfig.BPM_TEMPO) {
             this.bpmTick();
             this.lastBpmTime += GameConfig.BPM_TEMPO;
@@ -434,7 +410,9 @@ export default class GameEngine {
         this.bpmRafId = requestAnimationFrame((time) => this.bpmTickRaf(time));
     }
 
-    // Gère le tick BPM, jouant les sons et résolvant les actions des joueurs lorsque nécessaire
+    /**
+     * Exécute un battement de rythme (Tic ou Boom) et déclenche la résolution au 3e temps
+     */
     bpmTick() {
         this.bpmBeat++;
         if (this.bpmBeat < 3) {
@@ -468,73 +446,103 @@ export default class GameEngine {
         }
     }
 
-    // Résout un tour de jeu en mode BPM en exécutant les actions des deux joueurs
+    /**
+     * Prépare les actions des joueurs et lance la résolution du tour BPM
+     */
     resolveBpmTurn() {
-        this.isResolving = true;
-
         if (this.gameMode === "ai") {
             this.currentP2Action = Combat.generateAIPick(this.p1, this.p2);
         }
-
         let p1Act = this.p1BufferedActions.get(this.currentTick) || this.currentP1Action || { type: "none" };
         let p2Act = this.p2BufferedActions.get(this.currentTick) || this.currentP2Action || { type: "none" };
-
         this.currentP1Action = null;
         this.currentP2Action = null;
 
-        if (p1Act.type === "recharge") this.p1.energy++;
-        if (p2Act.type === "recharge") this.p2.energy++;
+        this.processTurnActions(p1Act, p2Act, true);
+    }
 
-        if (p1Act.type === "mouvement") this.p1.moveTo(p1Act.col, p1Act.row);
-        if (p2Act.type === "mouvement") this.p2.moveTo(p2Act.col, p2Act.row);
+    /**
+     * Exécute séquentiellement les mouvements, recharges et attaques d'un tour
+     * @param {Object} p1Act : Action du joueur 1
+     * @param {Object} p2Act : Action du joueur 2
+     * @param {boolean} isBpm : Indique si le tour est résolu en mode BPM
+     * @return {Promise<void>}
+     */
+    async processTurnActions(p1Act, p2Act, isBpm) {
+        this.isResolving = true;
 
+        // Mouvements
+        if (p1Act.type === "mouvement") Combat.executeAction(this.p1, this.p2, this.gridPlayer2, p1Act);
+        if (p2Act.type === "mouvement") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Act);
+        
+        if (!isBpm) await wait(150);
+
+        // Recharges
+        if (p1Act.type === "recharge") Combat.executeAction(this.p1, this.p2, this.gridPlayer2, p1Act);
+        if (p2Act.type === "recharge") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Act);
+        
+        if (!isBpm) await wait(150);
+
+        // Règles spéciales (portée)
         SpecialRules.onTurnEnd(this.p1, p1Act);
         SpecialRules.onTurnEnd(this.p2, p2Act);
 
+        // Attaques et file d'attente
         let p1QueuedAttack = p1Act.type.startsWith("attaque") ? p1Act : null;
         let p2QueuedAttack = p2Act.type.startsWith("attaque") ? p2Act : null;
-        
-        if (p1QueuedAttack && p1QueuedAttack.type === "attaque_normale") this.p1.energy -= GameConfig.COST_NORMAL_ATTACK;
-        if (p2QueuedAttack && p2QueuedAttack.type === "attaque_normale") this.p2.energy -= GameConfig.COST_NORMAL_ATTACK;
-        
-        if (p1QueuedAttack && p1QueuedAttack.type === "attaque_special") this.p1.energy -= GameConfig.COST_SPECIAL_ATTACK;
-        if (p2QueuedAttack && p2QueuedAttack.type === "attaque_special") this.p2.energy -= GameConfig.COST_SPECIAL_ATTACK;
+
+        this.consumeAttackEnergy(this.p1, p1QueuedAttack);
+        this.consumeAttackEnergy(this.p2, p2QueuedAttack);
 
         let p1IncomingAttack = null;
         let p2IncomingAttack = null;
-        
+
         if (GameConfig.BPM_QUEUE_SIZE === 0) {
             p1IncomingAttack = p1QueuedAttack;
             p2IncomingAttack = p2QueuedAttack;
         } else {
             p1IncomingAttack = this.p1ActionQueue.shift();
             p2IncomingAttack = this.p2ActionQueue.shift();
-
             this.p1ActionQueue.push(p1QueuedAttack);
             this.p2ActionQueue.push(p2QueuedAttack);
         }
-
         this.queueSlideAnim = 1.0;
+
         Combat.applyBpmAttack(p1IncomingAttack, this.p2, this.gridPlayer2);
         Combat.applyBpmAttack(p2IncomingAttack, this.p1, this.gridPlayer1);
 
-        setTimeout(() => {
-            this.gridPlayer1.attackedCells = [];
-            this.gridPlayer2.attackedCells = [];
-            this.isResolving = false;
+        if (!isBpm) {
+            await wait(300);
+            this.finalizeTurnResolution();
+        } else {
+            setTimeout(() => {
+                this.finalizeTurnResolution();
+            }, 300);
+        }
+    }
 
-            if (this.gameMode === "tutorial_bpm") {
-                this.tutorial.verifyTurn();
-            }
-            
-            if (this.p1.hp <= 0 || this.p2.hp <= 0) {
-                this.stopBpmLoop();
-                this.gameState = "end";
-                UI.showGameOver(this.myRole, this.p1, this.p2);
-            } else {
-                UI.resetActionButtons();
-                this.currentTick++;
-            }
-        }, 300);
+    /**
+     * Nettoie l'état de fin de tour et vérifie la condition de victoire
+     */
+    finalizeTurnResolution() {
+        this.gridPlayer1.selectedCol = -1;
+        this.gridPlayer1.selectedRow = -1;
+        this.gridPlayer2.selectedCol = -1;
+        this.gridPlayer2.selectedRow = -1;
+        if (this.gameMode === "tutorial" || this.gameMode === "tutorial_bpm") {
+            this.tutorial.verifyTurn();
+        }
+        if (this.p1.hp <= 0 || this.p2.hp <= 0) {
+            if (GameConfig.MODE_BPM) this.stopBpmLoop();
+            this.gameState = "end";
+            UI.showGameOver(this.myRole, this.p1, this.p2);
+        } else {
+            this.p1BufferedActions.delete(this.currentTick);
+            this.p2BufferedActions.delete(this.currentTick);
+
+            this.isResolving = false;
+            UI.resetActionButtons();
+            this.currentTick++;
+        }
     }
 }

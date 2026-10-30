@@ -3,6 +3,10 @@ import { updateConfig } from '../core/config.js';
 import { GamePresets } from '../core/preset.js';
 
 export default class TutorialManager {
+    /**
+     * Initialise le gestionnaire de tutoriel
+     * @param {GameEngine} engine : Instance du moteur de jeu
+     */
     constructor(engine) {
         this.engine = engine;
         this.step = 0;
@@ -10,7 +14,10 @@ export default class TutorialManager {
         this.validTarget = false;
     }
 
-    // Lance le tutoriel
+    /**
+     * Démarre le tutoriel choisi et affiche la première instruction
+     * @param {string} mode : Mode de tutoriel ("tutorial" ou "tutorial_bpm")
+     */
     start(mode) {
         this.mode = mode;
         this.step = (mode === "tutorial_bpm") ? 20 : 1; // 20 pour le tuto BPM
@@ -20,7 +27,9 @@ export default class TutorialManager {
         UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
     }
 
-    // Fait avancer les textes lors de la présentation visuelle
+    /**
+     * Fait défiler les étapes d'introduction textuelles au clic
+     */
     advanceClick() {
         if (this.mode === "tutorial_bpm") {
             if (this.step < 21) {
@@ -46,7 +55,10 @@ export default class TutorialManager {
         }
     }
 
-    // Intercepte les actions choisies (avant la résolution du tour)
+    /**
+     * Intercepte l'action du joueur pour scripter la réaction de l'IA durant le tutoriel
+     * @param {Object} myActionChoice : Action choisie par le joueur
+     */
     interceptAction(myActionChoice) {
         this.engine.p1Action = myActionChoice;
         this.validTarget = false;
@@ -76,7 +88,9 @@ export default class TutorialManager {
         }
     }
 
-    // Vérifie si l'action du joueur était bonne
+    /**
+     * Vérifie si l'action exécutée correspond à la consigne de l'étape actuelle
+     */
     verifyTurn() {
         let p1Action = this.engine.p1Action;
         let p1 = this.engine.p1;
@@ -89,7 +103,12 @@ export default class TutorialManager {
         }
     }
 
-    // Vérfication pour le mode BPM
+    /**
+     * Valide la progression des étapes spécifiques au tutoriel BPM
+     * @param {Object} p1Action : Action du joueur 1
+     * @param {Player} p1 : Joueur 1
+     * @param {Player} p2 : Joueur 2 (IA)
+     */
     verifyBpmTurn(p1Action, p1, p2) {
         this.fail = false;
         if (this.step < 22) return;
@@ -132,7 +151,12 @@ export default class TutorialManager {
         UI.updateTutorialStep(this.step, p1.energy, this.fail);
     }
 
-    // Vérification pour le mode classique
+    /**
+     * Valide la progression des étapes spécifiques au tutoriel classique
+     * @param {Object} p1Action : Action du joueur 1
+     * @param {Player} p1 : Joueur 1
+     * @param {Player} p2 : Joueur 2 (IA)
+     */
     verifyClassicTurn(p1Action, p1, p2) {
         let previousFail = this.fail;
         this.fail = false;
@@ -184,7 +208,10 @@ export default class TutorialManager {
         UI.updateTutorialStep(this.step, p1.energy, this.fail);
     }
 
-    // Dessine la surbrillance sur le Canvas
+    /**
+     * Dessine un cadre ou cercle animé autour des éléments présentés sur le canvas.
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     */
     drawHighlight(ctx) {
         if (this.step >= 2 && this.step <= 4) {
             ctx.save();

@@ -45,6 +45,11 @@ export const LayoutPresets = {
     squareLayout : generateSquareLayout(5)
 }
 
+/**
+ * Génère une matrice carrée remplie de cases actives (1)
+ * @param {number} size - Taille de la grille (lignes et colonnes)
+ * @return {Array<Array<number>>} Matrice 2D de la grille
+ */
 export function generateSquareLayout(size){
     return Array(size).fill().map(() => Array(size).fill(1));
 }

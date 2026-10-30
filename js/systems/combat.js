@@ -2,11 +2,15 @@ import { GameConfig } from '../core/config.js';
 import { SpecialAttacks } from '../core/attack.js';
 import { SpecialRules } from '../core/rules.js';
 
+/**
+ * Génère une action aléatoire cohérente pour l'intelligence artificielle
+ * @param {Player} p1 : Joueur adverse (cible)
+ * @param {Player} p2 : Joueur contrôlé par l'IA
+ * @return {Object} Action choisie par l'IA
+ */
 export function generateAIPick(p1, p2) {
     let randomPick = Math.random();
-    // L'IA lit la configuration pour savoir si elle peut lancer son attaque spéciale
     if (p2.energy >= GameConfig.COST_SPECIAL_ATTACK && randomPick > 0.6) {
-        // L'IA utilise dynamiquement l'attaque qu'elle a d'équipée
         return { type: "attaque_special", id: p2.specialAttack, col: p1.col, row: p1.row };
     } else if (p2.energy >= GameConfig.COST_NORMAL_ATTACK && randomPick > 0.3) {
         let targetCol = Math.random() > 0.3 ? p1.col : Math.floor(Math.random() * p1.grid.cols);
@@ -15,23 +19,22 @@ export function generateAIPick(p1, p2) {
     } else if (randomPick > 0.5) {
         return { type: "recharge" };
     } else {
-        let validMoves = [];
-        for (let r = 0; r < p2.grid.rows; r++) {
-            for (let c = 0; c < p2.grid.cols; c++) {
-                if (p2.canMoveTo(c, r) && SpecialRules.canMove(p2, c, r)) {
-                    validMoves.push({ col: c, row: r });
-                }
-            }
-        }
-        if (validMoves.length > 0) {
-            let pick = validMoves[Math.floor(Math.random() * validMoves.length)];
-            return { type: "mouvement", col: pick.col, row: pick.row };
+        const reachable = Array.from(SpecialRules.getReachableCoords(p2));
+        if (reachable.length > 0) {
+            const [col, row] = reachable[Math.floor(Math.random() * reachable.length)].split(',').map(Number);
+            return { type: "mouvement", col, row };
         }
         return { type: "recharge" };
     }
 }
 
-// Fonction execute les actions
+/**
+ * Exécute une action immédiate (mouvement, recharge ou attaque directe)
+ * @param {Player} attaquant : Joueur qui réalise l'action
+ * @param {Player} defenseur : Joueur adverse
+ * @param {Grid} grilleDefenseur : Grille du joueur adverse
+ * @param {Object} action : Action à exécuter
+ */
 export function executeAction(attaquant, defenseur, grilleDefenseur, action) {
     if (!action) return;
     
@@ -49,13 +52,23 @@ export function executeAction(attaquant, defenseur, grilleDefenseur, action) {
     }
 }
 
-// Fonction exportée pour le mode BPM
+/**
+ * Applique l'impact d'une attaque issue de la file d'attente
+ * @param {Object} attack : Attaque à résoudre
+ * @param {Player} targetPlayer : Joueur ciblé
+ * @param {Grid} targetGrid : Grille ciblée
+ */
 export function applyBpmAttack(attack, targetPlayer, targetGrid) {
     if (!attack) return;
     resolveImpact(attack, targetGrid, targetPlayer);
 }
 
-// Nouvelle fonction commune pour cibler et appliquer les dégâts
+/**
+ * Identifie les cases touchées par une attaque et applique les dégâts au joueur présent
+ * @param {Object} attack : Données de l'attaque
+ * @param {Grid} targetGrid : Grille où s'applique l'attaque
+ * @param {Player} targetPlayer : Joueur susceptible d'être touché
+ */
 function resolveImpact(attack, targetGrid, targetPlayer) {
     let cibles = [];
     
@@ -89,10 +102,14 @@ function resolveImpact(attack, targetGrid, targetPlayer) {
     }
 }
 
-// Fonction interne pour gérer les dégâts et l'animation
+/**
+ * Retire un point de vie au joueur et déclenche un flash blanc sur son avatar
+ * @param {Player} player : Joueur subissant les dégâts
+ */
 function takeDamage(player) {
     player.hp -= 1;
-    let oldColor = player.color;
+    if (!player.baseColor) player.baseColor = player.color;
     player.color = "white";
-    setTimeout(() => { player.color = oldColor; }, 150);
+    if (player.damageTimer) clearTimeout(player.damageTimer);
+    player.damageTimer = setTimeout(() => { player.color = player.baseColor; }, 150);
 }

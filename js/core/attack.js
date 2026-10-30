@@ -1,9 +1,16 @@
-// js/core/attacks.js
-
+// Liste de tout les attaques spéciaux
 export const SpecialAttacks = {
     col: {
         id: "col",
         name: "Colonne",
+        /**
+         * Retourne toutes les cases de la colonne ciblée
+         * @param {number} col : Colonne ciblée
+         * @param {number} row : Ligne ciblée
+         * @param {number} gridCols : Nombre de colonnes de la grille
+         * @param {number} gridRows : Nombre de lignes de la grille
+         * @return {Array<{col: number, row: number}>} Liste des coordonnées ciblées
+         */
         getTargets: (col, row, gridCols, gridRows) => {
             let targets = [];
             for (let r = 0; r < gridRows; r++) {
@@ -15,6 +22,14 @@ export const SpecialAttacks = {
     row: {
         id: "row",
         name: "Ligne",
+        /**
+         * Retourne toutes les cases de la ligne ciblée
+         * @param {number} col : Colonne ciblée
+         * @param {number} row : Ligne ciblée
+         * @param {number} gridCols : Nombre de colonnes de la grille
+         * @param {number} gridRows : Nombre de lignes de la grille
+         * @return {Array<{col: number, row: number}>} Liste des coordonnées ciblées
+         */
         getTargets: (col, row, gridCols, gridRows) => {
             let targets = [];
             for (let c = 0; c < gridCols; c++) {
@@ -26,6 +41,14 @@ export const SpecialAttacks = {
     diag1: {
         id: "diag1",
         name: "Diagonale 1",
+        /**
+         * Retourne toutes les cases de la diagonale ciblés. Forme de la diagonal "\"
+         * @param {number} col : Colonne ciblée
+         * @param {number} row : Ligne ciblée
+         * @param {number} gridCols : Nombre de colonnes de la grille
+         * @param {number} gridRows : Nombre de lignes de la grille
+         * @return {Array<{col: number, row: number}>} Liste des coordonnées ciblées
+         */
         getTargets: (col, row, gridCols, gridRows) => {
             let targets = [];
             let r = row; let c = col;
@@ -40,6 +63,14 @@ export const SpecialAttacks = {
     diag2: {
         id: "diag2",
         name: "Diagonale 2",
+        /**
+         * Retourne toutes les cases de la diagonale ciblés. Forme de la diagonal "/"
+         * @param {number} col : Colonne ciblée
+         * @param {number} row : Ligne ciblée
+         * @param {number} gridCols : Nombre de colonnes de la grille
+         * @param {number} gridRows : Nombre de lignes de la grille
+         * @return {Array<{col: number, row: number}>} Liste des coordonnées ciblées
+         */
         getTargets: (col, row, gridCols, gridRows) => {
             let targets = [];
             let r = row; let c = col;
