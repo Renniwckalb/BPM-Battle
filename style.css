@@ -4,6 +4,9 @@
     --color-p2: #FF9800;
     --color-grid-p1: #4CAF50;
     --color-grid-p2: #F44336;
+    --color-cell-reachable: rgba(33, 150, 243, 0.45);
+    --color-cell-attacked: rgba(255, 0, 0, 0.6);
+    --color-cell-selected: rgba(255, 255, 255, 0.3);
 }
 
 [hidden] {

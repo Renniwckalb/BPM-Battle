@@ -7,7 +7,8 @@ export const GamePresets = {
         MODE_BPM: false,
         BPM_TEMPO: 1000,
         BPM_QUEUE_SIZE: 0,
-        BPM_QUEUE_DETAILED: false
+        BPM_QUEUE_DETAILED: false,
+        LIMITED_MOVE_RANGE: false
     },
     bpmRapide: {
         MAX_HP: 3,
@@ -16,7 +17,8 @@ export const GamePresets = {
         MODE_BPM: true,
         BPM_TEMPO: 750,
         BPM_QUEUE_SIZE: 1,
-        BPM_QUEUE_DETAILED: false
+        BPM_QUEUE_DETAILED: false,
+        LIMITED_MOVE_RANGE: false
     },
     bpmTutoriel: {
         MAX_HP: 3,
@@ -25,7 +27,8 @@ export const GamePresets = {
         MODE_BPM: true,
         BPM_TEMPO: 1000,
         BPM_QUEUE_SIZE: 2,
-        BPM_QUEUE_DETAILED: false
+        BPM_QUEUE_DETAILED: false,
+        LIMITED_MOVE_RANGE: false
     }
 };
 

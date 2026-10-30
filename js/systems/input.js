@@ -1,5 +1,6 @@
 import { GameConfig } from '../core/config.js';
 import * as UI from '../ui/ui.js';
+import { SpecialRules } from '../core/rules.js';
 
 export function setupControls(engine) {
     const uiContainer = document.getElementById("ui-container");
@@ -52,7 +53,9 @@ export function setupControls(engine) {
 
         // Validation de l'action
         if (engine.actionActuelle === "mouvement" && clickedMy) {
-            myActionChoice = { type: "mouvement", col: clickedMy.col, row: clickedMy.row };
+            if (SpecialRules.canMove(me, clickedMy.col, clickedMy.row)) {
+                myActionChoice = { type: "mouvement", col: clickedMy.col, row: clickedMy.row };
+            }
         }
         if (engine.actionActuelle === "recharge") {
             myActionChoice = { type: "recharge" };

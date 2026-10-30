@@ -1,5 +1,6 @@
 import { GameConfig } from '../core/config.js';
 import { SpecialAttacks } from '../core/attack.js';
+import { SpecialRules } from '../core/rules.js';
 
 export function generateAIPick(p1, p2) {
     let randomPick = Math.random();
@@ -14,9 +15,19 @@ export function generateAIPick(p1, p2) {
     } else if (randomPick > 0.5) {
         return { type: "recharge" };
     } else {
-        let moveCol = Math.floor(Math.random() * p2.grid.cols);
-        let moveRow = Math.floor(Math.random() * p2.grid.rows);
-        return { type: "mouvement", col: moveCol, row: moveRow };
+        let validMoves = [];
+        for (let r = 0; r < p2.grid.rows; r++) {
+            for (let c = 0; c < p2.grid.cols; c++) {
+                if (p2.canMoveTo(c, r) && SpecialRules.canMove(p2, c, r)) {
+                    validMoves.push({ col: c, row: r });
+                }
+            }
+        }
+        if (validMoves.length > 0) {
+            let pick = validMoves[Math.floor(Math.random() * validMoves.length)];
+            return { type: "mouvement", col: pick.col, row: pick.row };
+        }
+        return { type: "recharge" };
     }
 }
 
