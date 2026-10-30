@@ -3,11 +3,20 @@ import { SpecialAttacks } from '../core/attack.js';
 import { SpecialRules } from '../core/rules.js';
 import { ThemeColors } from '../core/config.js';
 export default class Grid {
+    /**
+     * Initialise une grille de jeu à partir d'une matrice de configuration.
+     * @param {number} x : Position X sur le canvas
+     * @param {number} y : Position Y sur le canvas
+     * @param {number} cellSize : Taille d'une case en pixels
+     * @param {string} color : Couleur de la grille
+     * @param {Array<Array<number>>} layout : Matrice définissant les cases actives
+     */
     constructor(x, y, cellSize, color, layout) {
         this.x = x;
         this.y = y;
         this.cellSize = cellSize;
         this.color = color;
+        this.layout = layout;
         
         // Matrice
         this.rows = layout.length;
@@ -32,7 +41,12 @@ export default class Grid {
         this.needsRedraw = true;
     }
 
-    // Récupère le pointeur de la tuile
+    /**
+     * Récupère la tuile aux coordonnées spécifiées.
+     * @param {number} col : Colonne de la tuile
+     * @param {number} row : Ligne de la tuile
+     * @return {Tile|null} La tuile trouvée ou null si hors limites
+     */
     getTile(col, row) {
         if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) {
             return this.tiles[row][col];
@@ -40,6 +54,11 @@ export default class Grid {
         return null;
     }
 
+    /**
+     * Déclenche une animation visuelle d'attaque sur une case.
+     * @param {number} col : Colonne de la case
+     * @param {number} row : Ligne de la case
+     */
     flashCell(col, row) {
         let tile = this.getTile(col, row);
         if (tile && tile.active) {
@@ -56,12 +75,19 @@ export default class Grid {
         }
     }
 
+    /**
+     * Déclenche une animation visuelle d'attaque sur toute une colonne.
+     * @param {number} col : Colonne à illuminer
+     */
     flashColumn(col) {
         for (let r = 0; r < this.rows; r++) {
             this.flashCell(col, r);
         }
     }
 
+    /**
+     * Pré-dessine la grille statique dans un canvas hors-écran pour optimiser le rendu.
+     */
     cacheStaticGrid() {
         const margin = 2;
         const w = Math.ceil(this.cols * this.cellSize) + (margin * 2);
@@ -96,6 +122,10 @@ export default class Grid {
         this.needsRedraw = false;
     }
 
+    /**
+     * Affiche la grille et les états dynamiques de ses cases.
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     */
     draw(ctx) {
         if (this.needsRedraw) this.cacheStaticGrid();
         const margin = 2;
@@ -104,7 +134,7 @@ export default class Grid {
             ctx.drawImage(this.offscreenCanvas, this.x - margin, this.y - margin);
         }
         
-        // Dessiner uniquement les états dynamiques (surbrillance/attaques)
+        // Dessiner uniquement les états dynamiques
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
                 let tile = this.tiles[r][c];
@@ -127,7 +157,19 @@ export default class Grid {
         }
     }
 
-    // Dessin de la pile BPM (Détaillée ou Simplifiée)
+    /**
+     * Dessine un emplacement individuel de la file d'attente d'actions BPM.
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     * @param {Object|null} act : Action stockée dans cet emplacement
+     * @param {number} queueX : Position X de la file
+     * @param {number} boxY : Position Y de l'emplacement
+     * @param {number} miniCellSize : Taille d'une mini-case
+     * @param {number} boxWidth : Largeur du cadre
+     * @param {number} boxHeight : Hauteur du cadre
+     * @param {string} playerColor : Couleur du joueur attaquant
+     * @param {boolean} showMiniGrid : Affiche la grille détaillée si vrai
+     * @param {number} alpha : Opacité de l'emplacement
+     */
     drawQueueSlot(ctx, act, queueX, boxY, miniCellSize, boxWidth, boxHeight, playerColor, showMiniGrid, alpha) {
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -153,7 +195,6 @@ export default class Grid {
                     } else if (act.type === "attaque_special") {
                         const attackDef = SpecialAttacks[act.id];
                         if (attackDef) {
-                            // On calcule les cibles pour la case en cours
                             let targets = attackDef.getTargets(act.col, act.row, this.cols, this.rows);
                             
                             let isTarget = targets.some(t => {
@@ -238,10 +279,21 @@ export default class Grid {
         ctx.restore();
     }
 
+    /**
+     * Dessine la file d'attente complète des attaques à venir sur le côté de la grille.
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     * @param {Array<Object|null>} queue : File d'actions en attente
+     * @param {number} queueSize : Taille maximale de la file
+     * @param {string} playerColor : Couleur du joueur associé
+     * @param {string} side : Côté d'affichage ("left" ou "right")
+     * @param {number} [slideAnim=0] : Progression de l'animation de glissement
+     * @param {string} [direction="up"] : Sens de défilement ("up" ou "down")
+     * @param {boolean} [showMiniGrid=false] : Active le rendu détaillé
+     */
     drawQueue(ctx, queue, queueSize, playerColor, side, slideAnim = 0, direction = "up", showMiniGrid = false) {
         if (!queue || queueSize === 0) return;
         
-        // Récupération des dimensions
+
         const dims = this.getQueueDimensions(ctx.canvas.height, queueSize);
         
         let queueX = (side === "left") ? this.x - dims.boxWidth - 20 : this.x + (this.cols * this.cellSize) + 20;
@@ -262,7 +314,12 @@ export default class Grid {
         }
     }
 
-    // Calcule et retourne les dimensions de la pile en fonction de l'écran
+    /**
+     * Calcule les dimensions d'affichage de la file d'attente selon la hauteur de l'écran.
+     * @param {number} canvasHeight : Hauteur totale du canvas
+     * @param {number} queueSize : Nombre d'emplacements dans la file
+     * @return {{miniCellSize: number, boxWidth: number, boxHeight: number, slotHeight: number}} Dimensions calculées
+     */
     getQueueDimensions(canvasHeight, queueSize) {
         let queueSpacing = 15;
         let maxAvailableHeight = canvasHeight * 0.8;
@@ -278,7 +335,12 @@ export default class Grid {
         return { miniCellSize, boxWidth, boxHeight, slotHeight };
     }
 
-    // Détecte la case sélectionnée
+    /**
+     * Retourne la tuile active correspondant aux coordonnées d'un clic sur l'écran.
+     * @param {number} clickX : Coordonnée X du clic
+     * @param {number} clickY : Coordonnée Y du clic
+     * @return {Tile|null} Tuile cliquée ou null
+     */
     getClickedCell(clickX, clickY) {
         let width = this.cols * this.cellSize;
         let height = this.rows * this.cellSize;
@@ -300,15 +362,22 @@ export default class Grid {
         return null;
     }
 
+    /**
+     * Met en surbrillance toutes les cases où le joueur peut se déplacer.
+     * @param {Player} player : Joueur souhaitant se déplacer
+     */
     highlightValidMoves(player) {
+        const reachable = SpecialRules.getReachableCoords(player);
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
-                let tile = this.tiles[r][c];
-                tile.isReachable = tile.active && player.canMoveTo(c, r) && SpecialRules.canMove(player, c, r);
+                this.tiles[r][c].isReachable = reachable.has(`${c},${r}`);
             }
         }
     }
 
+    /**
+     * Réinitialise la surbrillance de déplacement sur toute la grille.
+     */
     clearHighlights() {
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {

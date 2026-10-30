@@ -1,9 +1,14 @@
 export default class AudioManager {
+    /**
+     * Initialise le gestionnaire audio sans contexte actif
+     */
     constructor() {
         this.ctx = null;
     }
 
-    // Le navigateur oblige le joueur à interagir avec la page avant d'autoriser le son
+    /**
+     * Crée ou réactive le contexte audio Web après une interaction utilisateur
+     */
     init() {
         if (!this.ctx) {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -12,18 +17,22 @@ export default class AudioManager {
             this.ctx.resume();
         }
     }
-
-    // Fonction de base pour créer un son (fréquence, forme d'onde, durée, volume)
+    
+    /**
+     * Génère et joue un son synthétique
+     * @param {number} frequency : Fréquence en Hertz
+     * @param {string} type : Type d'onde ("sine", "square", "triangle", "sawtooth")
+     * @param {number} duration : Durée en secondes
+     * @param {number} vol : Volume initial (entre 0 et 1)
+     */
     playTone(frequency, type, duration, vol) {
         if (!this.ctx) return;
         
         const oscillator = this.ctx.createOscillator();
         const gainNode = this.ctx.createGain();
 
-        oscillator.type = type; // 'sine', 'square', 'triangle', etc.
+        oscillator.type = type;
         oscillator.frequency.setValueAtTime(frequency, this.ctx.currentTime);
-
-        // Effet de "fade out" très rapide pour que le son soit percutant
         gainNode.gain.setValueAtTime(vol, this.ctx.currentTime);
         gainNode.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
 
@@ -34,13 +43,17 @@ export default class AudioManager {
         oscillator.stop(this.ctx.currentTime + duration);
     }
 
-    // Le son des cercles qui s'allument
+    /**
+     * Joue le son court de préparation du rythme (Tic)
+     */
     playTic() {
-        this.playTone(800, 'sine', 0.1, 0.5); // Aigu et très court
+        this.playTone(800, 'sine', 0.1, 0.5);
     }
 
-    // Le son de la résolution du tour (Le feu passe au vert)
+    /**
+     * Joue le son court de préparation du rythme (Tic)
+     */
     playBoom() {
-        this.playTone(200, 'square', 0.3, 0.7); // Grave, plus long et plus agressif
+        this.playTone(200, 'square', 0.3, 0.7);
     }
 }

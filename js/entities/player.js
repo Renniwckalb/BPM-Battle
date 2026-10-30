@@ -1,7 +1,15 @@
 import { GameConfig } from '../core/config.js';
 
 export default class Player {
-    // Par défaut, le joueur fait 1x1 pour garder la compatibilité
+    /**
+     * Crée un joueur et le place sur sa grille
+     * @param {Grid} grid : Grille associée au joueur
+     * @param {number} startCol : Colonne de départ
+     * @param {number} startRow : Ligne de départ
+     * @param {string} color : Couleur du joueur
+     * @param {number} [width=1] : Largeur en cases
+     * @param {number} [height=1] : Hauteur en cases
+     */
     constructor(grid, startCol, startRow, color, width = 1, height = 1) {
         this.grid = grid;
         this.color = color;
@@ -22,11 +30,22 @@ export default class Player {
         this.placeAt(startCol, startRow);
     }
 
-    // Garde une compatibilité pour l'origine du joueur
+    /**
+     * Retourne la colonne actuelle du joueur
+     * @return {number} Colonne occupée
+     */
     get col() { return this.occupiedTiles.length > 0 ? this.occupiedTiles[0].col : 0; }
+    /**
+     * Retourne la ligne actuelle du joueur
+     * @return {number} Ligne occupée
+     */
     get row() { return this.occupiedTiles.length > 0 ? this.occupiedTiles[0].row : 0; }
 
-    // Assigne le joueur à toutes les tuiles qu'il recouvre
+    /**
+     * Positionne le joueur sur les tuiles à partir des coordonnées données
+     * @param {number} col : Colonne cible
+     * @param {number} row : Ligne cible
+     */
     placeAt(col, row) {
         this.occupiedTiles.forEach(tile => {
             if (tile.occupant === this) tile.occupant = null;
@@ -44,7 +63,12 @@ export default class Player {
         }
     }
 
-    // Vérifie si TOUTES les tuiles ciblées sont valides et actives
+    /**
+     * Vérifie si toutes les tuiles nécessaires au placement sont actives
+     * @param {number} col : Colonne cible
+     * @param {number} row : Ligne cible
+     * @return {boolean} Vrai si la zone est praticable
+     */
     canMoveTo(col, row) {
         for (let r = 0; r < this.height; r++) {
             for (let c = 0; c < this.width; c++) {
@@ -55,6 +79,11 @@ export default class Player {
         return true;
     }
 
+    /**
+     * Déplace le joueur vers les coordonnées cibles en restant dans les limites
+     * @param {number} col : Colonne cible
+     * @param {number} row : Ligne cible
+     */
     moveTo(col, row) {
         // On empêche le joueur de déborder en bas ou à droite
         let targetCol = Math.min(col, this.grid.cols - this.width);
@@ -70,6 +99,10 @@ export default class Player {
         }
     }
 
+    /**
+     * Dessine l'avatar du joueur avec interpolation fluide de position
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     */
     draw(ctx) {
         if (this.occupiedTiles.length === 0) return;
 

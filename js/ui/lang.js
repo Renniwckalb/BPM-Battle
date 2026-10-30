@@ -295,19 +295,29 @@ export const flags = {
 
 export let currentLang = "fr";
 
-// Fonction pour changer de langue
+/**
+ * Bascule vers la langue suivante et met à jour les textes de l'interface
+ * @return {string} Code de la nouvelle langue active
+ */
 export function toggleLanguage() {
-    currentLang = flags[currentLang];
+    const keys = Object.keys(flags);
+    currentLang = keys[(keys.indexOf(currentLang) + 1) % keys.length];
     updateAllTexts();
     return currentLang;
 }
 
-// Fonction pour récupérer un texte dynamique
+/**
+ * Récupère la traduction associée à une clé pour la langue active
+ * @param {string} key : Clé de traduction
+ * @return {string} Texte traduit ou la clé si introuvable
+ */
 export function getText(key) {
     return translations[currentLang][key] || key;
 }
 
-// Fonction qui traduit tout
+/**
+ * Met à jour tous les éléments du DOM possédant l'attribut data-i18n
+ */
 export function updateAllTexts() {
     document.querySelectorAll("[data-i18n]").forEach(el => {
         const key = el.getAttribute("data-i18n");
@@ -321,7 +331,11 @@ export function updateAllTexts() {
     });
 }
 
-// Choix d'une langue
+/**
+ * Définit la langue active et actualise l'interface
+ * @param {string} lang : Code de la langue ("fr", "en", "zh")
+ * @return {string} Code de la langue appliquée
+ */
 export function setLanguage(lang) {
     currentLang = lang;
     updateAllTexts();

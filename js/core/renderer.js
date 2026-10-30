@@ -1,7 +1,11 @@
-import { GameConfig } from './config.js';
+import { GameConfig, ThemeColors } from './config.js';
 import * as UI from '../ui/ui.js';
 
 export default class Renderer {
+    /**
+     * Initialise le moteur de rendu et lance la boucle d'affichage
+     * @param {GameEngine} engine - Instance du moteur de jeu
+     */
     constructor(engine) {
         this.engine = engine;
         this.canvas = document.getElementById("gameCanvas");
@@ -15,7 +19,9 @@ export default class Renderer {
         requestAnimationFrame(this.gameLoop);
     }
 
-    // Redimensionne le canvas et ajuste les grilles en fonction de la taille de l'écran
+    /**
+     * Redimensionne le canvas et recalcule la position des grilles
+     */
     resizeCanvas() {
         this.canvas.width = window.innerWidth;
         this.canvas.height = window.innerHeight;
@@ -42,7 +48,6 @@ export default class Renderer {
         let bottomOfOppGrid = idealOppY + (oppGrid.rows * oppGrid.cellSize);
         
         if (bottomOfOppGrid > myGrid.y - 20) {
-            // Si ça se touche, on force un espace de 20px entre les deux grilles
             oppGrid.y = myGrid.y - (oppGrid.rows * oppGrid.cellSize) - 20; 
         } else {
             oppGrid.y = idealOppY;
@@ -51,8 +56,11 @@ export default class Renderer {
         this.engine.gridPlayer2.needsRedraw = true;
     }
 
+    /**
+     * Boucle principale de rendu appelée à chaque image
+     */
     gameLoop() {
-        this.ctx.fillStyle = "#1e1e1e";
+        this.ctx.fillStyle = ThemeColors.BG;
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
         
         this.engine.gridPlayer1.draw(this.ctx);
@@ -76,7 +84,10 @@ export default class Renderer {
         requestAnimationFrame(this.gameLoop);
     }
 
-    // Dessin de la pile
+    /**
+     * Dessine les files d'attente d'actions des deux joueurs
+     * @param {CanvasRenderingContext2D} ctx - Contexte graphique du canvas
+     */
     drawQueues(ctx) {
         if (this.engine.queueSlideAnim > 0.01) {
             this.engine.queueSlideAnim += (0 - this.engine.queueSlideAnim) * 0.15;
@@ -96,8 +107,10 @@ export default class Renderer {
         );
     }
 
-    // Dessine l'interface utilisateur du mode BPM, y compris les lumières et les files d'attente d'actions
-    // Dessine l'interface utilisateur du mode BPM (Lumières de rythme)
+    /**
+     * Dessine les indicateurs lumineux de rythme du mode BPM
+     * @param {CanvasRenderingContext2D} ctx - Contexte graphique du canvas
+     */
     drawBpmUI(ctx) {
         ctx.save();
         let lightSize = 15;
@@ -131,16 +144,11 @@ export default class Renderer {
             ctx.globalAlpha = 0.4 + Math.abs(Math.sin(Date.now() / 200)) * 0.6; // Clignotement
             
             let targetGrid = this.engine.gridPlayer2;
-            
-            // Utilisation de la nouvelle méthode factorisée
+
             const dims = targetGrid.getQueueDimensions(ctx.canvas.height, GameConfig.BPM_QUEUE_SIZE);
-            
-            // Calcul des coordonnées du rectangle
             let qX = targetGrid.x - dims.boxWidth - 20;
             let qY = targetGrid.y;
             let totalHighlightHeight = (GameConfig.BPM_QUEUE_SIZE - 1) * dims.slotHeight + dims.boxHeight;
-            
-            // On dessine le rectangle avec 5px de marge
             ctx.strokeRect(qX - 5, qY - 5, dims.boxWidth + 10, totalHighlightHeight + 10);
             
         }

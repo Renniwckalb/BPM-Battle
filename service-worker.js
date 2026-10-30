@@ -17,10 +17,13 @@ const FILES_TO_CACHE = [
     './js/core/engine.js',
     './js/core/attack.js',
     './js/core/rules.js',
+    './js/core/preset.js',
+    './js/core/renderer.js',
     
     // Entities
     './js/entities/grid.js',
     './js/entities/player.js',
+    './js/entities/tile.js',
     
     // Systems
     './js/systems/combat.js',
@@ -31,6 +34,7 @@ const FILES_TO_CACHE = [
     
     // UI
     './js/ui/ui.js',
+    './js/ui/menu.js',
     './js/ui/lang.js',
 
     // Librairies externes

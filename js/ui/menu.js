@@ -28,6 +28,10 @@ function getSettingsFromUI() {
     };
 }
 
+/**
+ * Initialise tous les événements de navigation et d'interaction des menus
+ * @param {GameEngine} engine : Instance du moteur de jeu
+ */
 export function setupMenu(engine) {
     // --- MODE SOLO (IA) ---
     DOM.btnAI.addEventListener("click", () => {
@@ -210,7 +214,9 @@ export function setupMenu(engine) {
     let defaultAttackId = Object.keys(SpecialAttacks)[0];
     let selectedAttack = defaultAttackId;
 
-    // Génération automatique des boutons
+    /**
+     * Génère dynamiquement les boutons de sélection d'attaques spéciales
+     */
     function generateAttackButtons() {
         DOM.attackTypesContainer.innerHTML = "";
     
@@ -234,7 +240,9 @@ export function setupMenu(engine) {
         }
     }
 
-    // Mise à jour de l'aperçu 3x3 dynamique
+    /**
+     * Met à jour la grille d'aperçu 3x3 dans le menu de personnalisation
+     */
     function updatePersoGrid() {
         if (!DOM.persoGridCells) return;
         
@@ -293,6 +301,9 @@ export function setupMenu(engine) {
         updatePersoGrid();
     });
 
+    /**
+     * Ferme le menu de personnalisation et réaffiche le menu multijoueur
+     */
     const closePersoMenu = () => {
         DOM.menuPersonalization.hidden = true;
         DOM.menuMultiplayer.hidden = false;
@@ -343,7 +354,10 @@ export function setupMenu(engine) {
         DOM.bpmSettings.hidden = !e.target.checked;
     });
 
-    // Fonction pour appliquer un preset aux éléments de l'UI
+    /**
+     * Applique les valeurs d'un préréglage aux champs du formulaire HTML
+     * @param {Object} preset : Préréglage de règles à charger
+     */
     function applyPresetToUI(preset) {
         DOM.settingHp.value = preset.MAX_HP;
         DOM.settingAtk.value = preset.COST_NORMAL_ATTACK;
@@ -359,7 +373,10 @@ export function setupMenu(engine) {
         DOM.bpmQueueSize.dispatchEvent(new Event('input'));
     }
 
-    // Fonction utilitaire pour gérer l'état visuel des boutons
+    /**
+     * Met à jour l'état visuel actif des boutons de préréglages
+     * @param {string} selectedBtnId - Identifiant du bouton sélectionné ("preset1", "preset2", "custom")
+     */
     function updateMenuSelection(selectedBtnId) {
         // On retire la classe 'inactive' de tous les boutons pour les réinitialiser
         DOM.btnPreset1.classList.remove('inactive');
