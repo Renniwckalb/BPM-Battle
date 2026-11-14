@@ -46,13 +46,16 @@ export const ThemeColors = {
     get REACHABLE() { return this.get('--color-cell-reachable', 'rgba(33, 150, 243, 0.45)'); },
     get ATTACKED() { return this.get('--color-cell-attacked', 'rgba(255, 0, 0, 0.6)'); },
     get SELECTED() { return this.get('--color-cell-selected', 'rgba(255, 255, 255, 0.3)'); },
-    get BG() { return this.get('--color-bg', '#1e1e1e'); },
-    
-    // Couleurs des boutons
-    get BTN_PURPLE() { return this.get('--color-btn-purple', '#9C27B0'); },
-    get BTN_GREEN() { return this.get('--color-btn-green', '#4CAF50'); },
-    get BTN_BLUE() { return this.get('--color-btn-blue', '#2196F3'); },
-    get BTN_BG() { return this.get('--color-btn-bg', '#333333'); },
-    get BTN_ACTIVE_BG() { return this.get('--color-btn-active-bg', '#4CAF50'); },
-    get BTN_DISABLED_BG() { return this.get('--color-btn-disabled-bg', '#555555'); },
+    get BG() { return this.get('--color-bg', '#0B1030'); },
+    get BG_DEEP() { return this.get('--color-bg-deep', '#070A22'); },
+    get BG_GLOW() { return this.get('--color-bg-glow', '#232A70'); },
+    get GRID_LINE() { return this.get('--color-grid-line', 'rgba(125, 243, 255, 0.07)'); },
+
+    // Interface dessinée sur le canvas
+    get SURFACE() { return this.get('--surface-strong', 'rgba(14, 19, 58, 0.92)'); },
+    get SURFACE_BORDER() { return this.get('--surface-border', 'rgba(207, 200, 255, 0.28)'); },
+    get TEXT() { return this.get('--text', '#F2F4FF'); },
+    get HIGHLIGHT() { return this.get('--color-highlight', '#FFE9A8'); },
+    get DANGER() { return this.get('--danger', '#FF7A9E'); },
+    get ACCENT() { return this.get('--lavender', '#CFC8FF'); },
 };

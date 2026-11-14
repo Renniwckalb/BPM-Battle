@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#1e1e1e">
+    <meta name="theme-color" content="#0B1030">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap">
     <link rel="stylesheet" href="style.css">
     <link rel="icon" href="data:,">
     <title>BPM Battle</title>
@@ -14,11 +17,11 @@
     <svg style="display: none;" aria-hidden="true">
         <defs>
             <symbol id="icon-heart" viewBox="-1 -1 34 32">
-                <path d="M23.5,0C20.9,0,18.4,1.6,17,4.1C15.6,1.6,13.1,0,10.4,0C4.6,0,0,4.6,0,10.4c0,8.1,12.9,15.2,16,18.5,c3.1-3.3,16-10.4,16-18.5C32,4.6,27.4,0,23.6,0z" stroke="red" stroke-width="1" fill="red"/>
+                <path d="M23.5,0C20.9,0,18.4,1.6,17,4.1C15.6,1.6,13.1,0,10.4,0C4.6,0,0,4.6,0,10.4c0,8.1,12.9,15.2,16,18.5,c3.1-3.3,16-10.4,16-18.5C32,4.6,27.4,0,23.6,0z" stroke="currentColor" stroke-width="1" fill="currentColor"/>
             </symbol>
 
             <symbol id="icon-return" viewBox="0 0 24 24">
-                <path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" fill="white"/>
+                <path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" fill="currentColor"/>
             </symbol>
         </defs>
     </svg>
@@ -61,7 +64,7 @@
         
         <!-- MENU PRINCIPAL -->
         <div id="menu-base" class="menu-actions">
-            <button id="btn-campaign" class="btn-menu btn-purple inactive" data-i18n="btn_campaign">Campagne / Solo</button>
+            <button id="btn-campaign" class="btn-menu btn-purple" disabled data-i18n="btn_campaign">Campagne / Solo</button>
             <button id="btn-multiplayer" class="btn-menu btn-green" data-i18n="btn_multiplayer">Multijoueur</button>
             <button id="btn-tutorial" class="btn-menu btn-blue" data-i18n="btn_tutorial">Tutoriel</button>
             
@@ -79,7 +82,7 @@
         <!-- MENU MULTIJOUEUR -->
         <div id="menu-multiplayer" class="menu-actions" hidden>
             <button id="btn-host-menu" class="btn-menu btn-green" data-i18n="btn_host">Créer une partie</button>
-            <div class="menu-divider" data-i18n="divider">--- OU ---</div>
+            <div class="menu-divider" data-i18n="divider">OU</div>
             <input type="text" id="input-join-code" class="input-code" data-i18n="placeholder_join" placeholder="Code (ex: 1234)">
             <button id="btn-join" class="btn-menu btn-blue" data-i18n="btn_join">Rejoindre</button>
             <div class="menu-divider"></div>
@@ -97,7 +100,7 @@
                 <svg class="btn-icon-svg icon-portrait" viewBox="0 0 24 24"><use href="#icon-return"></use></svg>
             </button>
             
-            <h2 data-i18n="title_perso" style="margin: 0 0 15px 0;">Personnalisation</h2>
+            <h2 class="menu-title" data-i18n="title_perso">Personnalisation</h2>
             
             <!-- Boule du joueur -->
             <div class="player-avatar-preview"></div>
@@ -127,15 +130,15 @@
             
             <!-- ZONE PARAMÈTRES -->
             <div id="rules-container" class="settings-scroll-area">
-                <h2 style="margin: 0 0 15px 0;" data-i18n="rules_title">Règles du jeu</h2>
+                <h2 class="menu-title" data-i18n="rules_title">Règles du jeu</h2>
                 
-                <div class="settings-buttons-area" style="margin-bottom: 15px; flex-direction: row; flex-wrap: wrap; justify-content: center;">
-                    <button id="btn-preset-1" class="btn-menu btn-green" style="width: auto; padding: 10px;" data-i18n="btn_preset_1">Classique</button>
-                    <button id="btn-preset-2" class="btn-menu btn-green inactive" style="width: auto; padding: 10px;" data-i18n="btn_preset_2">BPM Rapide</button>
-                    <button id="btn-custom-rules" class="btn-menu btn-green inactive" style="width: 100%; padding: 10px;" data-i18n="btn_custom_rules">Personnaliser</button>
+                <div class="chip-row">
+                    <button id="btn-preset-1" class="btn-menu btn-green btn-chip" data-i18n="btn_preset_1">Classique</button>
+                    <button id="btn-preset-2" class="btn-menu btn-green btn-chip inactive" data-i18n="btn_preset_2">BPM Rapide</button>
+                    <button id="btn-custom-rules" class="btn-menu btn-green btn-chip full inactive" data-i18n="btn_custom_rules">Personnaliser</button>
                 </div>
 
-                <div id="custom-rules-container" hidden style="width: 100%;">
+                <div id="custom-rules-container" hidden>
                     <!-- Paramètres de base -->
                     <div class="setting-group">
                         <label data-i18n="label_hp">Points de vie :</label>
@@ -155,19 +158,19 @@
                     </div>
                     <div class="setting-group" id="setting-queue-detailed-container" hidden>
                         <label data-i18n="label_bpm_queue_detailed">Pile détaillée :</label>
-                        <input type="checkbox" id="setting-queue-detailed" style="width: 25px; height: 25px;">
+                        <input type="checkbox" id="setting-queue-detailed" class="toggle">
                     </div>
                     <div class="setting-group">
                         <label data-i18n="label_move_range">Portée limitée :</label>
-                        <input type="checkbox" id="setting-move-range" style="width: 25px; height: 25px;">
+                        <input type="checkbox" id="setting-move-range" class="toggle">
                     </div>
                     
                     <!-- SECTION BPM  -->
-                    <hr style="width: 100%; border-color: #555; margin: 10px 0;">
+                    <hr class="menu-sep">
                     
                     <div class="setting-group">
                         <label data-i18n="label_bpm_mode">Mode Rythme (BPM) :</label>
-                        <input type="checkbox" id="setting-bpm-mode" style="width: 25px; height: 25px;">
+                        <input type="checkbox" id="setting-bpm-mode" class="toggle">
                     </div>
                     
                     <!-- Paramètres BPM -->
@@ -177,7 +180,7 @@
                             <input type="number" id="setting-bpm-tempo" class="input-code" value="750" min="300" max="3000" step="100">
                         </div>
                     </div>
-                    <hr style="width: 100%; border-color: #555; margin: 10px 0;">
+                    <hr class="menu-sep">
                 </div>
             </div>
 
@@ -197,13 +200,13 @@
         
         <!-- MENU DES TUTORIELS -->
         <div id="menu-tutorial" class="menu-actions" hidden>
-            <h2 style="margin: 0 0 15px 0;" data-i18n="tutorial_title">Tutoriels</h2>
+            <h2 class="menu-title" data-i18n="tutorial_title">Tutoriels</h2>
             
             <div class="settings-buttons-area">
                 <button id="btn-tut-base" class="btn-menu btn-green" data-i18n="btn_tut_base">Bases du jeu</button>
                 <button id="btn-tut-bpm" class="btn-menu btn-purple" data-i18n="btn_tut_bpm">Mode BPM</button>
                 
-                <hr style="width: 100%; border-color: #555; margin: 10px 0;">
+                <hr class="menu-sep">
                 
                 <button id="btn-back-tut" class="btn-menu btn-blue">
                     <svg class="btn-icon-svg icon-portrait"><use href="#icon-return"></use></svg>
@@ -219,7 +222,7 @@
     <div id="end-screen" class="screen-overlay" hidden>
         <h1 id="end-message">Victoire !</h1>
         <p id="rematch-waiting-message" hidden data-i18n="waiting_rematch">En attente de l'autre joueur...</p>
-        <div id="end-buttons" style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 15px;">
+        <div id="end-buttons" class="end-buttons">
             <button id="btn-restart" class="btn-menu btn-green" data-i18n="btn_rematch">Rejouer</button>
             <button id="btn-menu-principal" class="btn-menu btn-blue" data-i18n="btn_main_menu">Menu Principal</button>
         </div>
