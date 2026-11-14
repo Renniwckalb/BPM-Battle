@@ -3,6 +3,9 @@ import { SpecialAttacks } from '../core/attack.js';
 import { SpecialRules } from '../core/rules.js';
 import { ThemeColors } from '../core/config.js';
 export default class Grid {
+    // Marge du canvas hors-écran (laisse la place au halo néon)
+    static MARGIN = 10;
+
     /**
      * Initialise une grille de jeu à partir d'une matrice de configuration.
      * @param {number} x : Position X sur le canvas
@@ -89,37 +92,85 @@ export default class Grid {
      * Pré-dessine la grille statique dans un canvas hors-écran pour optimiser le rendu.
      */
     cacheStaticGrid() {
-        const margin = 2;
+        const margin = Grid.MARGIN;
         const w = Math.ceil(this.cols * this.cellSize) + (margin * 2);
         const h = Math.ceil(this.rows * this.cellSize) + (margin * 2);
 
-        if (w <= 0 || h <= 0) return; 
+        if (w <= 0 || h <= 0) return;
 
         this.offscreenCanvas.width = w;
         this.offscreenCanvas.height = h;
-        this.offscreenCtx.clearRect(0, 0, w, h);
+        const octx = this.offscreenCtx;
+        octx.clearRect(0, 0, w, h);
+
+        const { gap, radius } = this.getCellShape();
+        const size = this.cellSize - gap;
 
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
                 let tile = this.tiles[r][c];
                 if (!tile.active) continue;
-                
-                let caseX = (c * this.cellSize) + margin;
-                let caseY = (r * this.cellSize) + margin;
 
-                // Fond
-                this.offscreenCtx.fillStyle = this.color;
-                this.offscreenCtx.globalAlpha = 0.15;
-                this.offscreenCtx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
-                this.offscreenCtx.globalAlpha = 1.0;
+                let caseX = (c * this.cellSize) + margin + gap / 2;
+                let caseY = (r * this.cellSize) + margin + gap / 2;
 
-                // Bordures
-                this.offscreenCtx.strokeStyle = this.color;
-                this.offscreenCtx.lineWidth = 3;
-                this.offscreenCtx.strokeRect(caseX, caseY, this.cellSize, this.cellSize);
+                octx.beginPath();
+                octx.roundRect(caseX, caseY, size, size, [radius * 0.4, radius]);
+
+                // Fond verre teinté
+                const grad = octx.createLinearGradient(caseX, caseY, caseX, caseY + size);
+                grad.addColorStop(0, "rgba(255, 255, 255, 0.08)");
+                grad.addColorStop(1, "rgba(255, 255, 255, 0.01)");
+                octx.fillStyle = grad;
+                octx.fill();
+                octx.globalAlpha = 0.12;
+                octx.fillStyle = this.color;
+                octx.fill();
+                octx.globalAlpha = 1.0;
+
+                // Bordure néon
+                octx.strokeStyle = this.color;
+                octx.lineWidth = 1.5;
+                octx.shadowColor = this.color;
+                octx.shadowBlur = 8;
+                octx.stroke();
+                octx.shadowBlur = 0;
             }
         }
         this.needsRedraw = false;
+    }
+
+    /**
+     * Calcule l'espacement et l'arrondi des cases selon leur taille.
+     * @return {{gap: number, radius: number}} Forme des cases
+     */
+    getCellShape() {
+        return {
+            gap: Math.max(2, this.cellSize * 0.06),
+            radius: Math.max(3, this.cellSize * 0.14)
+        };
+    }
+
+    /**
+     * Remplit une case avec les coins arrondis du thème.
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     * @param {number} c : Colonne de la case
+     * @param {number} r : Ligne de la case
+     * @param {string} color : Couleur de remplissage
+     * @param {number} [glow=0] : Intensité du halo lumineux
+     */
+    fillCell(ctx, c, r, color, glow = 0) {
+        const { gap, radius } = this.getCellShape();
+        const size = this.cellSize - gap;
+        ctx.beginPath();
+        ctx.roundRect(this.x + c * this.cellSize + gap / 2, this.y + r * this.cellSize + gap / 2, size, size, [radius * 0.4, radius]);
+        ctx.fillStyle = color;
+        if (glow > 0) {
+            ctx.shadowColor = color;
+            ctx.shadowBlur = glow;
+        }
+        ctx.fill();
+        ctx.shadowBlur = 0;
     }
 
     /**
@@ -128,30 +179,24 @@ export default class Grid {
      */
     draw(ctx) {
         if (this.needsRedraw) this.cacheStaticGrid();
-        const margin = 2;
+        const margin = Grid.MARGIN;
 
         if (this.offscreenCanvas.width > 0 && this.offscreenCanvas.height > 0) {
             ctx.drawImage(this.offscreenCanvas, this.x - margin, this.y - margin);
         }
-        
+
         // Dessiner uniquement les états dynamiques
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
                 let tile = this.tiles[r][c];
                 if (!tile.active) continue;
-                
-                let caseX = this.x + (c * this.cellSize);
-                let caseY = this.y + (r * this.cellSize);
 
                 if (tile.isAttacked) {
-                    ctx.fillStyle = ThemeColors.ATTACKED;
-                    ctx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
+                    this.fillCell(ctx, c, r, ThemeColors.ATTACKED, 20);
                 } else if (tile.isReachable) {
-                    ctx.fillStyle = ThemeColors.REACHABLE;
-                    ctx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
+                    this.fillCell(ctx, c, r, ThemeColors.REACHABLE, 6);
                 } else if (this.selectedCol === c && (this.selectedRow === -1 || this.selectedRow === r)) {
-                    ctx.fillStyle = ThemeColors.SELECTED;
-                    ctx.fillRect(caseX, caseY, this.cellSize, this.cellSize);
+                    this.fillCell(ctx, c, r, ThemeColors.SELECTED);
                 }
             }
         }
@@ -184,7 +229,7 @@ export default class Grid {
                 let cellY = boxY + (r * miniCellSize);
                 
                 // Fond de la case
-                ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
+                ctx.fillStyle = ThemeColors.SURFACE;
                 ctx.fillRect(cellX, cellY, miniCellSize, miniCellSize);
                 
                 // Contenu de la case
@@ -204,7 +249,7 @@ export default class Grid {
                             });
                                              
                             if (isTarget) {
-                                ctx.fillStyle = "red";
+                                ctx.fillStyle = ThemeColors.DANGER;
                                 ctx.fillRect(cellX, cellY, miniCellSize, miniCellSize);
                             }
                         }
@@ -212,14 +257,16 @@ export default class Grid {
                 }
                 
                 // Grille intérieure standard
-                ctx.strokeStyle = "#555";
+                ctx.strokeStyle = ThemeColors.SURFACE_BORDER;
                 ctx.lineWidth = 1;
                 ctx.strokeRect(cellX, cellY, miniCellSize, miniCellSize);
             }
         }
-        // Dessin du contour extérieur blanc
-        ctx.strokeStyle = "#FFF";
-        ctx.lineWidth = 2;
+        // Dessin du contour extérieur néon
+        ctx.strokeStyle = playerColor;
+        ctx.shadowColor = playerColor;
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 1.5;
         
         for (let r = 0; r < this.rows; r++) {
             for (let c = 0; c < this.cols; c++) {
@@ -258,21 +305,29 @@ export default class Grid {
             let offsetX = queueX + (boxWidth - iconSize) / 2;
             let offsetY = boxY + (boxHeight - iconSize) / 2;
             
-            ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
-            ctx.fillRect(offsetX, offsetY, iconSize, iconSize);
-            ctx.strokeStyle = "#555";
+            ctx.beginPath();
+            ctx.roundRect(offsetX, offsetY, iconSize, iconSize, [3, 9]);
+            ctx.fillStyle = ThemeColors.SURFACE;
+            ctx.fill();
+            ctx.strokeStyle = ThemeColors.SURFACE_BORDER;
             ctx.lineWidth = 1;
-            ctx.strokeRect(offsetX, offsetY, iconSize, iconSize);
+            ctx.stroke();
             
             if (act) {
                 if (act.type === "attaque_normale") {
                     ctx.fillStyle = playerColor;
+                    ctx.shadowColor = playerColor;
+                    ctx.shadowBlur = 10;
                     ctx.beginPath();
                     ctx.arc(offsetX + iconSize/2, offsetY + iconSize/2, iconSize/3, 0, Math.PI*2);
                     ctx.fill();
                 } else if (act.type === "attaque_special") {
-                    ctx.fillStyle = "red";
-                    ctx.fillRect(offsetX + 4, offsetY + 4, iconSize - 8, iconSize - 8);
+                    ctx.fillStyle = ThemeColors.DANGER;
+                    ctx.shadowColor = ThemeColors.DANGER;
+                    ctx.shadowBlur = 10;
+                    ctx.beginPath();
+                    ctx.roundRect(offsetX + 5, offsetY + 5, iconSize - 10, iconSize - 10, [2, 6]);
+                    ctx.fill();
                 }
             }
         }

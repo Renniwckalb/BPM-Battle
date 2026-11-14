@@ -117,12 +117,38 @@ export default class Player {
         let radiusX = (this.width * this.grid.cellSize) * 0.4;
         let radiusY = (this.height * this.grid.cellSize) * 0.4;
 
+        ctx.save();
+
+        // Anneau lumineux pulsé
+        const pulse = 1 + Math.sin(Date.now() / 400) * 0.05;
+        ctx.beginPath();
+        ctx.ellipse(centerX, centerY, radiusX * 1.18 * pulse, radiusY * 1.18 * pulse, 0, 0, Math.PI * 2);
+        ctx.strokeStyle = this.color;
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Orbe avec reflet pastel
+        const grad = ctx.createRadialGradient(
+            centerX - radiusX * 0.35, centerY - radiusY * 0.4, Math.min(radiusX, radiusY) * 0.1,
+            centerX, centerY, Math.max(radiusX, radiusY)
+        );
+        grad.addColorStop(0, "#FFFFFF");
+        grad.addColorStop(0.35, this.color);
+        grad.addColorStop(1, this.color);
+
         ctx.beginPath();
         ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
-        ctx.fillStyle = this.color;
+        ctx.fillStyle = grad;
+        ctx.shadowColor = this.color;
+        ctx.shadowBlur = 22;
         ctx.fill();
-        ctx.strokeStyle = "gray";
-        ctx.lineWidth = 2;
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = 1.5;
         ctx.stroke();
+
+        ctx.restore();
     }
 }

@@ -1,5 +1,5 @@
 import * as UI from '../ui/ui.js';
-import { updateConfig } from '../core/config.js';
+import { updateConfig, ThemeColors } from '../core/config.js';
 import { GamePresets } from '../core/preset.js';
 
 export default class TutorialManager {
@@ -215,8 +215,10 @@ export default class TutorialManager {
     drawHighlight(ctx) {
         if (this.step >= 2 && this.step <= 4) {
             ctx.save();
-            ctx.strokeStyle = "#FFEB3B";
-            ctx.lineWidth = 6;
+            ctx.strokeStyle = ThemeColors.HIGHLIGHT;
+            ctx.lineWidth = 3;
+            ctx.shadowColor = ThemeColors.HIGHLIGHT;
+            ctx.shadowBlur = 12;
             ctx.setLineDash([15, 10]);
             ctx.lineDashOffset = -(Date.now() / 100); 
             

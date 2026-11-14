@@ -8,7 +8,7 @@ export const translations = {
         // Menu Multijoueur
         btn_ai: "Jouer contre l'IA",
         btn_host: "Créer une partie",
-        divider: "--- OU ---",
+        divider: "OU",
         placeholder_join: "Code (ex: 1234)",
         btn_join: "Rejoindre",
 
@@ -103,7 +103,7 @@ export const translations = {
         // Menu Multijoueur
         btn_ai: "Play vs AI",
         btn_host: "Create Game",
-        divider: "--- OR ---",
+        divider: "OR",
         placeholder_join: "Code (e.g: 1234)",
         btn_join: "Join",
 
@@ -198,7 +198,7 @@ export const translations = {
         // Menu Multijoueur
         btn_ai: "与AI对战",
         btn_host: "创建游戏",
-        divider: "--- 或 ---",
+        divider: "或",
         placeholder_join: "房间号 (例: 1234)",
         btn_join: "加入",
 
