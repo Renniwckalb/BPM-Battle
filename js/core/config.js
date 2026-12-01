@@ -7,7 +7,7 @@ export const GameConfig = {
     BPM_TEMPO: 1000,     // Temps en millisecondes
     BPM_QUEUE_SIZE: 2,    // Délai avant impact
     LIMITED_MOVE_RANGE: false,
-    MAP_LAYOUT: 'terraceLayout'
+    MAP_LAYOUT: 'classicLayout'
 };
 
 /**
