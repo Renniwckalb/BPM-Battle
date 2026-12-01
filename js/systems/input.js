@@ -1,6 +1,7 @@
 import { GameConfig } from '../core/config.js';
 import * as UI from '../ui/ui.js';
-import { SpecialRules } from '../core/rules.js';
+import { SpecialRules } from '../gameplay/rules.js';
+import { getAttackCells } from '../data/attacks.js';
 
 /**
  * Configure les écouteurs d'événements pour les boutons d'action et les clics sur le terrain
@@ -44,16 +45,14 @@ export function setupControls(engine) {
         }
 
         if (engine.gameState !== "playing" || engine.isResolving || !engine.actionActuelle) return;
-        if (event.target.closest('#ui-container')) return;
+        if (event.target.closest?.('#ui-container')) return;
 
-        // Détermination des grilles et du joueur selon notre rôle
-        let myGrid = (engine.myRole === "p1") ? engine.gridPlayer1 : engine.gridPlayer2;
-        let oppGrid = (engine.myRole === "p1") ? engine.gridPlayer2 : engine.gridPlayer1;
-        let me = (engine.myRole === "p1") ? engine.p1 : engine.p2;
-        
+        const { myGrid, oppGrid, me } = sides(engine);
         let myActionChoice = null;
-        let clickedMy = myGrid.getClickedCell(event.clientX, event.clientY);
-        let clickedOpp = oppGrid.getClickedCell(event.clientX, event.clientY);
+        // Coordonnées du monde (la caméra du tutoriel peut zoomer)
+        const p = engine.renderer.camera.toWorld(event.clientX, event.clientY);
+        let clickedMy = myGrid.getClickedCell(p.x, p.y);
+        let clickedOpp = oppGrid.getClickedCell(p.x, p.y);
 
         // Validation de l'action
         if (engine.actionActuelle === "mouvement" && clickedMy) {
@@ -80,4 +79,29 @@ export function setupControls(engine) {
             engine.submitAction(myActionChoice);
         }
     });
+
+    // Visée : la zone de l'attaque suit le pointeur (survol à la souris, glisser au doigt)
+    window.addEventListener("pointermove", (event) => {
+        const action = engine.actionActuelle;
+        if (engine.gameState !== "playing" || !action || !action.startsWith("attaque")) return;
+        const { oppGrid, me } = sides(engine);
+        const p = engine.renderer.camera.toWorld(event.clientX, event.clientY);
+        const tile = oppGrid.getClickedCell(p.x, p.y);
+        const attack = tile && { type: action, id: me.specialAttack, col: tile.col, row: tile.row };
+        oppGrid.aimAt(getAttackCells(attack, oppGrid.cols, oppGrid.rows));
+    });
+}
+
+/**
+ * Grilles et joueur local selon le rôle
+ * @param {GameEngine} engine : Instance du moteur de jeu
+ * @return {{myGrid: Grid, oppGrid: Grid, me: Player}}
+ */
+function sides(engine) {
+    const p1 = engine.myRole !== "p2";
+    return {
+        myGrid: p1 ? engine.gridPlayer1 : engine.gridPlayer2,
+        oppGrid: p1 ? engine.gridPlayer2 : engine.gridPlayer1,
+        me: p1 ? engine.p1 : engine.p2
+    };
 }

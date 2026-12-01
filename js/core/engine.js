@@ -1,14 +1,15 @@
 import Grid from '../entities/grid.js';
 import Player from '../entities/player.js';
-import * as Combat from '../systems/combat.js';
+import * as Combat from '../gameplay/combat.js';
 import * as UI from '../ui/ui.js';
-import Renderer from './renderer.js';
+import Renderer from '../render/renderer.js';
 import * as Network from '../systems/network.js';
-import TutorialManager from '../systems/tutorial.js';
+import TutorialManager from '../gameplay/tutorial.js';
 import { GameConfig, updateConfig, ThemeColors } from './config.js';
 import AudioManager from '../systems/audio.js';
-import { LayoutPresets } from './preset.js';
-import { SpecialRules } from './rules.js';
+import { LayoutPresets, MODE_MAPS } from '../data/maps.js';
+import { SpecialRules } from '../gameplay/rules.js';
+import { loadProfile } from './profile.js';
 
 /**
  * Met en pause l'exécution pendant une durée donnée
@@ -41,16 +42,17 @@ export default class GameEngine {
         this.localRematchReady = false;
         this.remoteRematchReady = false;
         
-        // Entités
-        const layout = LayoutPresets[GameConfig.MAP_LAYOUT] || LayoutPresets.classicLayout;
+        // Entités (mapId = carte de la partie en cours ; null = carte des règles)
+        this.mapId = null;
+        const layout = this.currentLayout;
         this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, layout);
         this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, layout);
 
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
         
-        this.p1 = new Player(this.gridPlayer1, startCol, startRow, ThemeColors.P1);
-        this.p2 = new Player(this.gridPlayer2, startCol, startRow, ThemeColors.P2);
+        this.p1 = new Player(this.gridPlayer1, startCol, startRow, GameEngine.defaultAppearance("p1"));
+        this.p2 = new Player(this.gridPlayer2, startCol, startRow, GameEngine.defaultAppearance("p2"));
         
         // Tutoriel
         this.tutorial = new TutorialManager(this);
@@ -71,26 +73,47 @@ export default class GameEngine {
     }
 
     /**
+     * Apparence par défaut d'un joueur (avant personnalisation)
+     * @param {string} role : "p1" ou "p2"
+     * @return {Object} Apparence { shape, face, accessory, color }
+     */
+    static defaultAppearance(role) {
+        return role === "p1"
+            ? { shape: "slime", face: "happy", accessory: "sprout", color: ThemeColors.P1 }
+            : { shape: "slime", face: "angry", accessory: "horns", color: ThemeColors.P2 };
+    }
+
+    /**
+     * Layout de la carte de la partie : carte imposée (mapId) ou, à défaut, celle des règles
+     * @return {Array<Array>} Layout de la carte
+     */
+    get currentLayout() {
+        return LayoutPresets[this.mapId || GameConfig.MAP_LAYOUT] || LayoutPresets.classicLayout;
+    }
+
+    /**
      * Démarre une partie avec le mode et le rôle spécifiés
      * @param {string} mode : Mode de jeu ("ai", "pvp", "tutorial", "tutorial_bpm")
      * @param {string} role : Rôle du joueur local ("p1" ou "p2")
+     * @param {Object} [options]
+     * @param {string} [options.map] : Carte imposée (clé de LayoutPresets), sinon celle du mode (MODE_MAPS) ou des règles.
+     *        Conservée pour les revanches, oubliée au retour au menu.
      */
-    startGame(mode, role) {
+    startGame(mode, role, { map } = {}) {
         this.audio.init();
+        this.mapId = map || MODE_MAPS[mode] || null;
+        // Carte différente de celle affichée : on reconstruit les grilles
+        if (this.gridPlayer1.layout !== this.currentLayout) this.resetGame();
         this.gameMode = mode;
         this.myRole = role;
 
         if (role === "p1") {
-            let saved = localStorage.getItem("bpm_custom_data");
-            if (saved) {
-                try {
-                    this.p1.specialAttack = JSON.parse(saved).attack || "col";
-                } catch (e) {
-                    this.p1.specialAttack = "col";
-                }
-            }
+            const profile = loadProfile();
+            this.p1.specialAttack = profile.attack;
+            this.p1.setAppearance(profile.appearance);
             if (mode !== "pvp") {
                 this.p2.specialAttack = "col";
+                this.p2.setAppearance(GameEngine.defaultAppearance("p2"));
             }
         }
         
@@ -113,10 +136,10 @@ export default class GameEngine {
     }
 
     /**
-     * Réinitialise les statistiques, les grilles et l'état du jeu
+     * Réinitialise les statistiques, les grilles (carte de la partie, voir currentLayout) et l'état du jeu
      */
     resetGame() {
-        const layout = LayoutPresets[GameConfig.MAP_LAYOUT] || LayoutPresets.classicLayout;
+        const layout = this.currentLayout;
         if (this.gridPlayer1.layout !== layout) {
             this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, layout);
             this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, layout);
@@ -127,8 +150,6 @@ export default class GameEngine {
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
         
-        this.gridPlayer1.clearHighlights();
-        this.gridPlayer2.clearHighlights();
         // Variables des joueurs
         this.p1.hp = GameConfig.MAX_HP;
         this.p1.energy = 0;
@@ -151,7 +172,7 @@ export default class GameEngine {
         this.p2BufferedActions.clear();
         
         // Variables de l'interface
-        this.actionActuelle = null;
+        this.setAction(null);
         this.stopBpmLoop();
         UI.resetActionButtons();
         UI.resetHUDState();
@@ -177,6 +198,7 @@ export default class GameEngine {
      * @param {string} [targetMenu="base"] : Sous-menu à afficher
      */
     returnToMainMenu(targetMenu = "base") {
+        this.mapId = null;
         this.resetGame();
         Network.closeNetwork();
         UI.showMainMenu(targetMenu);
@@ -188,23 +210,24 @@ export default class GameEngine {
 
     /**
      * Définit l'action sélectionnée par le joueur et affiche les aides visuelles
-     * @param {string} action : Type d'action sélectionné
+     * (cases accessibles, cibles d'attaque, invitation à toucher l'écran pour recharger)
+     * @param {string|null} action : Type d'action sélectionné (null = aucune)
      */
     setAction(action) {
         this.actionActuelle = action;
-        this.gridPlayer1.selectedCol = -1;
-        this.gridPlayer1.selectedRow = -1;
-        this.gridPlayer2.selectedCol = -1;
-        this.gridPlayer2.selectedRow = -1;
+        [this.gridPlayer1, this.gridPlayer2].forEach(g => {
+            g.selectedCol = -1;
+            g.selectedRow = -1;
+            g.clearHighlights();
+        });
 
-        this.gridPlayer1.clearHighlights();
-        this.gridPlayer2.clearHighlights();
-
+        const p2 = this.myRole === "p2";
         if (action === "mouvement") {
-            let myGrid = (this.myRole === "p2") ? this.gridPlayer2 : this.gridPlayer1;
-            let me = (this.myRole === "p2") ? this.p2 : this.p1;
-            myGrid.highlightValidMoves(me);
+            (p2 ? this.gridPlayer2 : this.gridPlayer1).highlightValidMoves(p2 ? this.p2 : this.p1);
+        } else if (action && action.startsWith("attaque")) {
+            (p2 ? this.gridPlayer1 : this.gridPlayer2).highlightTargets();
         }
+        UI.setActionMode(action);
     }
 
     /**
@@ -213,9 +236,7 @@ export default class GameEngine {
      */
     submitAction(myActionChoice) {
         this.isResolving = true;
-        this.actionActuelle = null;
-        this.gridPlayer1.clearHighlights();
-        this.gridPlayer2.clearHighlights();
+        this.setAction(null);
         UI.resetActionButtons();
         
         if (this.gameMode === "tutorial") { 
@@ -271,17 +292,15 @@ export default class GameEngine {
             updateConfig(data.settings);
             
             this.p1.specialAttack = data.p1Special || "col";
-            
-            let saved = localStorage.getItem("bpm_custom_data");
-            let mySpecial = "col";
-            if (saved) {
-                try { mySpecial = JSON.parse(saved).attack || "col"; }
-                catch (e) { console.warn(e); }
-            }
-            this.p2.specialAttack = mySpecial;
+            if (data.p1Appearance) this.p1.setAppearance(data.p1Appearance);
+
+            const profile = loadProfile();
+            this.p2.specialAttack = profile.attack;
+            this.p2.setAppearance(profile.appearance);
             Network.sendData({
                 type: "player_info",
-                p2Special: mySpecial
+                p2Special: profile.attack,
+                p2Appearance: profile.appearance
             });
             
             this.resetGame();
@@ -290,6 +309,7 @@ export default class GameEngine {
         else if (data.type === "player_info") {
             // Le J1 reçoit et valide l'attaque choisie par le J2
             this.p2.specialAttack = data.p2Special;
+            if (data.p2Appearance) this.p2.setAppearance(data.p2Appearance);
         }
         else if (data.type === "rematch") {
             this.remoteRematchReady = true;
@@ -513,24 +533,25 @@ export default class GameEngine {
 
         if (!isBpm) {
             await wait(300);
-            this.finalizeTurnResolution();
+            this.finalizeTurnResolution(p1Act);
         } else {
             setTimeout(() => {
-                this.finalizeTurnResolution();
+                this.finalizeTurnResolution(p1Act);
             }, 300);
         }
     }
 
     /**
      * Nettoie l'état de fin de tour et vérifie la condition de victoire
+     * @param {Object} [p1Act] : Action réellement jouée par le joueur 1 pendant ce tour (pour le tutoriel)
      */
-    finalizeTurnResolution() {
+    finalizeTurnResolution(p1Act) {
         this.gridPlayer1.selectedCol = -1;
         this.gridPlayer1.selectedRow = -1;
         this.gridPlayer2.selectedCol = -1;
         this.gridPlayer2.selectedRow = -1;
         if (this.gameMode === "tutorial" || this.gameMode === "tutorial_bpm") {
-            this.tutorial.verifyTurn();
+            this.tutorial.verifyTurn(p1Act);
         }
         if (this.p1.hp <= 0 || this.p2.hp <= 0) {
             if (GameConfig.MODE_BPM) this.stopBpmLoop();

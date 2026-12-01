@@ -1,3 +1,4 @@
+
 // --- DICTIONNAIRE DES TRADUCTIONS ---
 export const translations = {
     fr: {
@@ -29,6 +30,12 @@ export const translations = {
         // Menu Personnalisation
         btn_perso: "Personnalisation",
         title_perso: "Personnalisation",
+        tab_character: "Personnage",
+        tab_attack: "Attaque",
+        perso_shape: "Forme",
+        perso_face: "Visage",
+        perso_accessory: "Accessoire",
+        perso_color: "Couleur",
         btn_atk_col: "Colonne",
         btn_atk_row: "Ligne",
         btn_atk_diag1: "Diagonale 1",
@@ -92,7 +99,7 @@ export const translations = {
 
         // Mode BPM
         label_bpm_mode: "Mode Rythme (BPM) :",
-        label_bpm_tempo: "Vitesse (ms) :",
+        label_bpm_tempo: "Tempo (BPM) :",
         label_bpm_queue: "Taille de la pile :"
     },
     en: {
@@ -124,6 +131,12 @@ export const translations = {
         // Menu Personnalisation
         btn_perso: "Customization",
         title_perso: "Customization",
+        tab_character: "Character",
+        tab_attack: "Attack",
+        perso_shape: "Shape",
+        perso_face: "Face",
+        perso_accessory: "Accessory",
+        perso_color: "Color",
         btn_atk_col: "Column",
         btn_atk_row: "Row",
         btn_atk_diag1: "Diagonal 1",
@@ -187,7 +200,7 @@ export const translations = {
         
         // Mode BPM
         label_bpm_mode: "Rhythm Mode (BPM):",
-        label_bpm_tempo: "Speed (ms):",
+        label_bpm_tempo: "Tempo (BPM):",
         label_bpm_queue: "Queue Size:"
     },
     zh: {
@@ -219,6 +232,12 @@ export const translations = {
         // Menu Personnalisation
         btn_perso: "个性化",
         title_perso: "个性化",
+        tab_character: "角色",
+        tab_attack: "攻击",
+        perso_shape: "外形",
+        perso_face: "表情",
+        perso_accessory: "配饰",
+        perso_color: "颜色",
         btn_atk_col: "列",
         btn_atk_row: "行",
         btn_atk_diag1: "对角 1",
@@ -282,7 +301,7 @@ export const translations = {
         
         // Mode BPM
         label_bpm_mode: "节奏模式 (BPM)：",
-        label_bpm_tempo: "速度 (毫秒)：",
+        label_bpm_tempo: "节奏 (BPM)：",
         label_bpm_queue: "队列大小："
     }
 };

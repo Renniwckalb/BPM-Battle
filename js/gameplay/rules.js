@@ -1,5 +1,5 @@
-// js/core/rules.js
-import { GameConfig } from './config.js';
+// js/gameplay/rules.js
+import { GameConfig } from '../core/config.js';
 
 export const SpecialRules = {
     /**

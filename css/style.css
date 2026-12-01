@@ -1,0 +1,1137 @@
+/* =========================================================
+   THÈME : Île volante · Ciel nocturne · Bois (palette inspirée de Sprout Lands)
+   Toutes les couleurs sont centralisées ici (lues aussi par le canvas via ThemeColors)
+   ========================================================= */
+:root {
+    /* Palette de base */
+    --cream-light: #F3E5C2;
+    --cream: #E8CFA6;
+    --tan: #DCB98A;
+    --wood-light: #C49A6C;
+    --wood: #AA7959;
+    --wood-dark: #90625D;
+    --plum: #6B4B5B;
+    --plum-dark: #4E3442;
+    --leaf-light: #C0D470;
+    --leaf: #A4C263;
+    --leaf-dark: #7E9A45;
+    --berry-light: #E3A9AC;
+    --berry: #CB878C;
+    --berry-dark: #A35D6B;
+    --butter: #EAE178;
+    --mist: #DCE0D2;
+    --mist-dark: #9DA89A;
+    --danger: #B46C78;
+    --accent: #A4C263;
+    --outline: #6B4B5B;
+
+    /* Fonds et surfaces */
+    --color-bg: #141B3A;
+    --color-bg-deep: #0B1028;
+    --color-bg-glow: #2A3766;
+
+    /* Ciel (canvas : js/render/background.js) */
+    --sky-top: #1E2A52;
+    --sky-bottom: #0E1430;
+    --sky-star: #F3E5C2;
+    --sky-cloud: #3A4A80;
+    --sky-far-island: #26325E;
+
+    /* Île volante (canvas : js/render/island/index.js) */
+    --island-soil: #B9784F;
+    --island-soil-dark: #8A5E4E;
+    --island-rock: #9C7B91;
+    --island-rock-dark: #6E5466;
+    --island-line: rgba(52, 36, 50, 0.55);
+    --surface: #F3E5C2;
+    --surface-strong: #F3E5C2;
+    --surface-border: #C49A6C;
+    --text: #5A3E46;
+    --text-muted: #8C7369;
+    --text-dark: #4E3442;
+
+    /* Entités et Grilles */
+    --color-p1: #8FB34A;
+    --color-p2: #C4707E;
+    --color-grid-p1: #8FB34A;
+    --color-grid-p2: #C4707E;
+    --color-shadow: rgba(10, 12, 32, 0.35);
+    --color-cell-reachable: rgba(243, 229, 194, 0.7);
+    --color-cell-attacked: rgba(180, 108, 120, 0.85);
+    --color-cell-selected: rgba(255, 255, 255, 0.4);
+    --color-highlight: #EAE178;
+
+    /* Types de cases (voir js/data/tileTypes.js) : dessus, clair, sombre, liseré des flancs */
+    --tile-grass-top: #A4C263;  --tile-grass-light: #C0D470;  --tile-grass-dark: #8FB34A;  --tile-grass-lip: #7E9A45;
+    --tile-meadow-top: #B4CF6A; --tile-meadow-light: #CFE08A; --tile-meadow-dark: #9DBB55; --tile-meadow-lip: #7E9A45;
+    --tile-stone-top: #C1C8B9;  --tile-stone-light: #DCE0D2;  --tile-stone-dark: #A9B1A3;  --tile-stone-lip: #818B83;
+    --tile-wood-top: #C49A6C;   --tile-wood-light: #DCB98A;   --tile-wood-dark: #AA7959;   --tile-wood-lip: #795E53;
+
+    /* Formes et typographie */
+    --radius: 10px;
+    --radius-sm: 7px;
+    --border: 3px;
+    --font-display: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+    --drop: 0 4px 0 var(--plum-dark);
+    --drop-soft: 0 10px 24px rgba(6, 8, 24, 0.45);
+}
+
+[hidden] { display: none !important; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* =========================================================
+   BASE
+   ========================================================= */
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--color-bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+canvas { display: block; }
+
+button, input { font-family: inherit; }
+
+:focus-visible {
+    outline: 3px solid var(--butter);
+    outline-offset: 3px;
+}
+
+.btn-icon-svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    fill: currentColor;
+}
+
+/* =========================================================
+   OVERLAYS / MENUS
+   ========================================================= */
+.screen-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 100;
+    color: var(--text);
+    background-color: var(--sky-bottom);
+    /* Ciel étoilé */
+    background-image:
+        radial-gradient(circle at 20% 30%, rgba(243, 229, 194, 0.7) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 70% 75%, rgba(243, 229, 194, 0.45) 0 1px, transparent 1.5px),
+        radial-gradient(circle at 45% 55%, rgba(243, 229, 194, 0.3) 0 1.5px, transparent 2px),
+        linear-gradient(var(--sky-top), var(--sky-bottom));
+    background-size: 97px 89px, 131px 113px, 173px 157px, 100% 100%;
+    animation: fadeIn 0.35s ease-out;
+    overflow-y: auto;
+}
+
+/* Vignette */
+.screen-overlay::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 45%, rgba(6, 8, 24, 0.6) 100%);
+    pointer-events: none;
+}
+
+.screen-overlay > * { position: relative; }
+
+/* Titre : panneau en bois */
+.screen-overlay h1 {
+    position: relative;
+    margin: 0 0 22px 0;
+    padding: 10px 28px 14px;
+    font-family: var(--font-display);
+    font-size: clamp(34px, 9vw, 64px);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-align: center;
+    color: var(--cream-light);
+    background: var(--wood);
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius);
+    box-shadow:
+        inset 0 3px 0 var(--wood-light),
+        inset 0 -6px 0 var(--wood-dark),
+        0 6px 0 var(--plum-dark),
+        var(--drop-soft);
+    text-shadow: 0 3px 0 var(--plum);
+    animation: titlePop 0.5s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+/* Petite pousse sur le panneau du titre */
+.title-sprout {
+    position: absolute;
+    top: -22px;
+    left: 18px;
+    width: 26px;
+    height: 24px;
+    background:
+        radial-gradient(ellipse 7px 5px at 30% 40%, var(--leaf-light) 90%, transparent 100%),
+        radial-gradient(ellipse 7px 5px at 72% 30%, var(--leaf) 90%, transparent 100%),
+        linear-gradient(var(--leaf-dark), var(--leaf-dark)) 50% 100% / 3px 12px no-repeat;
+    filter: drop-shadow(0 2px 0 var(--plum));
+    animation: sway 2.6s ease-in-out infinite;
+    transform-origin: 50% 100%;
+}
+
+.screen-overlay h2 {
+    margin: 0 0 6px 0;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 5vw, 26px);
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+}
+
+/* Panneau parchemin */
+.menu-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: min(100%, 420px);
+    padding: 22px 22px 24px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 14px;
+    box-shadow:
+        inset 0 0 0 4px var(--cream),
+        inset 0 0 0 7px var(--tan),
+        0 6px 0 var(--wood-dark),
+        0 6px 0 3px var(--plum),
+        var(--drop-soft);
+    animation: panelIn 0.3s ease-out;
+}
+
+.menu-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+}
+.menu-divider::before,
+.menu-divider::after {
+    content: "";
+    flex: 1;
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--tan) 0 6px, transparent 6px 10px);
+}
+.menu-divider:empty::after { display: none; }
+
+.menu-sep {
+    width: 100%;
+    height: 3px;
+    margin: 8px 0;
+    border: none;
+    background: repeating-linear-gradient(90deg, var(--tan) 0 6px, transparent 6px 10px);
+}
+
+/* =========================================================
+   BOUTONS DE MENU
+   ========================================================= */
+.btn-menu {
+    --btn-bg: var(--cream);
+    --btn-light: var(--cream-light);
+    --btn-shade: var(--wood-light);
+    --btn-text: var(--text);
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 18px 15px;
+    font-family: var(--font-display);
+    font-size: clamp(17px, 4.4vw, 21px);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--btn-text);
+    background: var(--btn-bg);
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius);
+    box-shadow:
+        inset 0 3px 0 var(--btn-light),
+        inset 0 -5px 0 var(--btn-shade),
+        var(--drop);
+    cursor: pointer;
+    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s;
+}
+
+.btn-green {
+    --btn-bg: var(--leaf);
+    --btn-light: var(--leaf-light);
+    --btn-shade: var(--leaf-dark);
+    --btn-text: #FFFFFF;
+    text-shadow: 0 2px 0 var(--plum);
+}
+.btn-purple {
+    --btn-bg: var(--berry);
+    --btn-light: var(--berry-light);
+    --btn-shade: var(--berry-dark);
+    --btn-text: #FFFFFF;
+    text-shadow: 0 2px 0 var(--plum);
+}
+.btn-blue {
+    --btn-bg: var(--cream);
+    --btn-light: var(--cream-light);
+    --btn-shade: var(--wood-light);
+    --btn-text: var(--text);
+}
+
+.btn-menu:hover { filter: brightness(1.05); }
+.btn-menu:active {
+    transform: translateY(3px);
+    box-shadow:
+        inset 0 3px 0 var(--btn-light),
+        inset 0 -3px 0 var(--btn-shade),
+        0 1px 0 var(--plum-dark);
+}
+
+/* Bouton non sélectionné (presets, attaques) */
+.btn-menu.inactive {
+    --btn-bg: var(--cream);
+    --btn-light: var(--cream-light);
+    --btn-shade: var(--tan);
+    --btn-text: var(--text-muted);
+    text-shadow: none;
+}
+.btn-menu.inactive:hover { --btn-text: var(--text); }
+
+/* Fonctionnalité indisponible */
+.btn-menu:disabled {
+    --btn-bg: var(--mist);
+    --btn-light: #F3F4E7;
+    --btn-shade: var(--mist-dark);
+    --btn-text: var(--mist-dark);
+    text-shadow: none;
+    border-style: dashed;
+    border-color: var(--mist-dark);
+    box-shadow: inset 0 3px 0 var(--btn-light), inset 0 -5px 0 var(--btn-shade);
+    cursor: not-allowed;
+    transform: none;
+    filter: none;
+}
+.btn-menu:disabled::after {
+    content: "SOON";
+    position: absolute;
+    top: -12px;
+    right: 12px;
+    padding: 2px 8px 3px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-dark);
+    background: var(--butter);
+    border: 2px solid var(--plum);
+    border-radius: 5px;
+    text-shadow: none;
+}
+
+/* Petits boutons « puce » */
+.btn-chip {
+    width: auto;
+    flex: 1 1 auto;
+    padding: 9px 14px 12px;
+    font-size: clamp(14px, 3.6vw, 16px);
+}
+.btn-chip.full { flex-basis: 100%; }
+
+.chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    width: 100%;
+    margin-top: 6px;
+}
+
+/* =========================================================
+   CHAMPS ET INTERRUPTEURS
+   ========================================================= */
+.input-code {
+    width: 100%;
+    padding: 11px 14px;
+    font-family: var(--font-display);
+    font-size: clamp(17px, 4.4vw, 20px);
+    font-weight: 600;
+    text-align: center;
+    letter-spacing: 0.12em;
+    color: var(--text);
+    background: #FFF8E6;
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 4px 0 var(--cream);
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+}
+.input-code::placeholder { color: var(--text-muted); letter-spacing: 0.04em; opacity: 0.8; }
+.input-code:focus { border-color: var(--leaf-dark); box-shadow: inset 0 4px 0 var(--cream), 0 0 0 3px var(--leaf-light); }
+
+.toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 54px;
+    height: 28px;
+    margin: 0;
+    flex-shrink: 0;
+    background: var(--tan);
+    border: var(--border) solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 3px 0 var(--wood-light);
+    cursor: pointer;
+    transition: background 0.15s;
+}
+.toggle::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    background: var(--cream-light);
+    border: 2px solid var(--plum);
+    border-radius: 50%;
+    box-shadow: inset 0 -3px 0 var(--tan);
+    transition: transform 0.15s cubic-bezier(.3, 1.4, .5, 1);
+}
+.toggle:checked { background: var(--leaf); box-shadow: inset 0 3px 0 var(--leaf-dark); }
+.toggle:checked::after { transform: translateX(25px); }
+
+.setting-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 8px 4px;
+    font-size: clamp(15px, 4vw, 17px);
+    font-weight: 600;
+    color: var(--text);
+}
+.setting-group + .setting-group { border-top: 2px dotted var(--tan); }
+
+.setting-group .input-code {
+    width: 88px;
+    padding: 7px 8px;
+    font-size: 17px;
+    letter-spacing: 0;
+}
+
+#setting-bpm-tempo { width: 108px; }
+
+.room-info {
+    margin: 4px 0;
+    padding: 12px 18px;
+    width: 100%;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 5.5vw, 26px);
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0.1em;
+    color: var(--leaf-dark);
+    background: #FFF8E6;
+    border: var(--border) dashed var(--leaf-dark);
+    border-radius: var(--radius);
+    animation: blink 1.6s ease-in-out infinite;
+}
+
+#menu-settings {
+    max-height: 88vh;
+    overflow: hidden;
+}
+
+#bpm-advanced-settings { width: 100%; }
+
+.settings-scroll-area {
+    flex: 1;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 6px;
+}
+
+.settings-buttons-area {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    flex-shrink: 0;
+    width: 100%;
+    align-items: center;
+}
+
+.settings-scroll-area::-webkit-scrollbar,
+.tab-panel::-webkit-scrollbar { width: 8px; height: 8px; }
+.settings-scroll-area::-webkit-scrollbar-thumb,
+.tab-panel::-webkit-scrollbar-thumb {
+    background: var(--wood-light);
+    border: 2px solid var(--cream-light);
+    border-radius: 6px;
+}
+
+/* =========================================================
+   ONGLETS (js/ui/tabs.js)
+   ========================================================= */
+.tabs {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    padding: 4px;
+    background: var(--cream);
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius);
+    box-shadow: inset 0 3px 0 var(--tan);
+}
+.tab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 8px 10px 10px;
+    font-family: var(--font-display);
+    font-size: clamp(15px, 4vw, 18px);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--text-muted);
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: background 0.12s, color 0.12s;
+}
+.tab:hover { color: var(--text); }
+.tab.active {
+    color: #FFFFFF;
+    text-shadow: 0 2px 0 var(--plum);
+    background: var(--leaf);
+    border-color: var(--plum);
+    box-shadow: inset 0 3px 0 var(--leaf-light), inset 0 -4px 0 var(--leaf-dark);
+}
+.tab-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    animation: fadeIn 0.2s ease-out;
+}
+.tab-panel > * { flex-shrink: 0; }
+
+/* =========================================================
+   MENU PERSONNALISATION
+   ========================================================= */
+/* Le panneau tient dans l'écran : seul le contenu de l'onglet défile */
+#menu-personalization {
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+}
+#menu-personalization .menu-title,
+#menu-personalization .tabs,
+#menu-personalization .perso-bottom-actions { flex-shrink: 0; }
+/* Aperçu du personnage (canvas dessiné par js/ui/appearanceEditor.js) */
+.player-avatar-preview {
+    display: block;
+    width: clamp(84px, 24vw, 110px);
+    height: clamp(84px, 24vw, 110px);
+    margin: 0 auto 4px auto;
+    background: radial-gradient(circle at 50% 85%, var(--leaf-light) 0 32%, transparent 33%), var(--cream);
+    border: var(--border) solid var(--plum);
+    border-radius: 50%;
+    box-shadow: inset 0 -5px 0 var(--tan);
+}
+
+/* Choix des modules du personnage (forme, visage, accessoire, couleur) */
+.appearance-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+}
+.look-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.look-row-title {
+    flex: 0 0 clamp(56px, 16vw, 90px);
+    font-size: clamp(13px, 3.4vw, 15px);
+    font-weight: 600;
+    color: var(--text-muted);
+    text-align: right;
+}
+.look-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 2px 0 4px;
+}
+.look-chip {
+    flex-shrink: 0;
+    width: clamp(30px, 8.2vw, 42px);
+    height: clamp(30px, 8.2vw, 42px);
+    padding: 0;
+    background: var(--cream);
+    border: 2px solid var(--wood-light);
+    border-radius: 10px;
+    box-shadow: inset 0 -3px 0 var(--tan);
+    cursor: pointer;
+    transition: transform 0.08s ease, border-color 0.12s;
+}
+.look-chip canvas { display: block; width: 100%; height: 100%; }
+.look-chip:hover { border-color: var(--plum); }
+.look-chip:active { transform: translateY(2px); }
+.look-chip.selected {
+    background: var(--leaf-light);
+    border-color: var(--plum);
+    box-shadow: inset 0 -3px 0 var(--leaf-dark), 0 0 0 2px var(--butter);
+}
+.look-swatch {
+    width: clamp(22px, 6.2vw, 30px);
+    height: clamp(22px, 6.2vw, 30px);
+    background: var(--swatch);
+    border-color: var(--plum);
+    border-radius: 50%;
+    box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18);
+}
+.look-swatch.selected { background: var(--swatch); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18), 0 0 0 3px var(--butter); }
+
+.perso-attack-types {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 2px 8px;
+}
+
+.perso-attack-types .btn-menu {
+    flex: 1 1 auto;
+    width: auto;
+    padding: 8px 14px 11px;
+    font-size: clamp(14px, 3.6vw, 16px);
+    white-space: nowrap;
+}
+
+.grid-preview-3x3 {
+    display: grid;
+    grid-template-columns: repeat(var(--preview-size, 3), 1fr);
+    gap: 6px;
+    width: clamp(120px, 40vw, 180px);
+    aspect-ratio: 1;
+    margin: 4px auto 8px auto;
+    padding: 8px;
+    background: var(--island-soil);
+    border: var(--border) solid var(--plum);
+    border-radius: 12px;
+}
+
+.grid-preview-3x3 .grid-cell {
+    background: var(--tile-grass-top);
+    border: 2px solid var(--plum);
+    border-radius: 6px;
+    box-shadow: inset 0 3px 0 var(--tile-grass-light), inset 0 -5px 0 var(--tile-grass-lip);
+    transition: background 0.15s, box-shadow 0.15s;
+}
+
+.grid-preview-3x3 .grid-cell.active-atk {
+    background: var(--berry);
+    box-shadow: inset 0 3px 0 var(--berry-light), inset 0 -5px 0 var(--berry-dark);
+}
+
+.perso-bottom-actions {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.perso-preview { display: flex; justify-content: center; align-items: center; }
+.perso-choices { width: 100%; }
+
+/* =========================================================
+   PAYSAGE (PC, tablette, téléphone couché) : menus en deux colonnes
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 640px) {
+    /* Personnalisation : aperçu à gauche, choix à droite (seuls les choix défilent) */
+    #menu-personalization { width: min(100%, 860px); }
+    .perso-panel {
+        flex: 1 1 auto;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 20px;
+        overflow: hidden;
+    }
+    .perso-preview {
+        flex: 0 0 38%;
+        padding: 12px;
+        background: var(--cream);
+        border: 2px solid var(--tan);
+        border-radius: 12px;
+        box-shadow: inset 0 -4px 0 var(--tan);
+    }
+    .perso-choices {
+        flex: 1 1 0;
+        min-width: 0;
+        align-self: center;
+        max-height: 100%;
+        overflow-y: auto;
+    }
+    .perso-panel { min-height: min(260px, 42vh); }
+    /* L'aperçu (carré) suit la hauteur du panneau sans déborder */
+    .player-avatar-preview,
+    .grid-preview-3x3 {
+        height: min(100%, 240px);
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 1;
+        margin: 0;
+    }
+    .look-row-title { flex-basis: 90px; }
+    .perso-attack-types { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; }
+    .perso-attack-types .btn-menu { flex: 0 0 auto; }
+
+    /* Création de partie : règles à gauche (défilantes), boutons à droite */
+    #menu-settings {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 22px;
+        width: min(100%, 820px);
+    }
+    #menu-settings .settings-buttons-area {
+        flex: 0 0 min(280px, 36%);
+        justify-content: center;
+    }
+    /* Règles centrées verticalement face aux boutons ("safe" : pas de rognage quand la liste défile) */
+    #menu-settings .settings-scroll-area {
+        display: flex;
+        flex-direction: column;
+        justify-content: safe center;
+    }
+    #menu-settings .settings-scroll-area > * { flex-shrink: 0; }
+    /* Code de partie affiché : les règles sont masquées, le panneau se resserre autour du code centré */
+    #menu-settings:has(#rules-container[hidden]) { width: min(100%, 420px); }
+    #menu-settings:has(#rules-container[hidden]) .settings-buttons-area { flex: 1 1 auto; }
+
+    /* Personnalisation : les choix occupent la colonne au lieu de laisser un vide à droite */
+    .appearance-editor { width: fit-content; max-width: 100%; margin-inline: auto; }
+    .look-chip { width: clamp(34px, 3.6vw, 52px); height: clamp(34px, 3.6vw, 52px); }
+    .look-swatch { width: clamp(26px, 2.8vw, 40px); height: clamp(26px, 2.8vw, 40px); }
+}
+
+/* Paysage peu haut (téléphone couché, portable) : dans les sous-menus, le grand titre laisse la hauteur au panneau */
+@media (orientation: landscape) and (max-height: 760px) {
+    #main-menu:has(#menu-base[hidden]) .game-title { display: none; }
+    #menu-personalization, #menu-settings { max-height: calc(100dvh - 24px); }
+}
+
+/* =========================================================
+   MENU DES LANGUES
+   ========================================================= */
+#lang-container {
+    position: fixed;
+    bottom: clamp(12px, 3vw, 20px);
+    right: clamp(12px, 3vw, 20px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    z-index: 1000;
+}
+
+#btn-lang.lang-toggle {
+    width: clamp(50px, 12vw, 60px);
+    height: clamp(50px, 12vw, 60px);
+    padding: 0 0 4px;
+    margin: 0;
+    font-size: clamp(22px, 6vw, 28px);
+    background: var(--cream);
+    border: var(--border) solid var(--plum);
+    border-radius: 12px;
+    box-shadow: inset 0 3px 0 var(--cream-light), inset 0 -5px 0 var(--wood-light), var(--drop);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.08s;
+}
+#btn-lang.lang-toggle:active { transform: translateY(3px); }
+
+#lang-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 3px var(--cream), 0 5px 0 var(--wood-dark), var(--drop-soft);
+    animation: panelIn 0.2s ease-out;
+}
+
+#lang-menu .lang-option {
+    padding: 9px 16px;
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#lang-menu .lang-option:hover {
+    background: var(--cream);
+    border-color: var(--tan);
+}
+
+#version-text {
+    position: fixed;
+    bottom: 12px;
+    left: 14px;
+    padding: 3px 9px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cream-light);
+    background: rgba(107, 75, 91, 0.55);
+    border-radius: 6px;
+}
+
+/* =========================================================
+   ÉCRAN DE FIN
+   ========================================================= */
+#end-screen {
+    background-color: rgba(126, 154, 69, 0.72);
+    background-image: none;
+}
+
+#end-screen h1 { animation: titlePop 0.5s cubic-bezier(.2, 1.4, .4, 1); }
+
+.end-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(100%, 340px);
+    padding: 20px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 4px var(--cream), 0 6px 0 var(--wood-dark), var(--drop-soft);
+}
+
+#rematch-waiting-message {
+    margin: 0 0 16px;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--cream-light);
+    border: 2px solid var(--plum);
+    border-radius: 8px;
+    animation: blink 1.4s ease-in-out infinite;
+}
+
+/* =========================================================
+   INTERFACE DE COMBAT (HUD)
+   ========================================================= */
+/* Icônes SVG du HUD (symboles dans index.html) : trait et remplissage hérités par <use> */
+.icon {
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--plum);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* --- Barre d'actions (planche en bois + 4 boutons) --- */
+.action-bar {
+    position: absolute;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(100% - 16px, 560px);
+    z-index: 10;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #AA7959;
+    border: 3px solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 3px 0 #C49A6C, inset 0 -4px 0 var(--wood-dark), 0 5px 0 rgba(20, 24, 52, 0.45);
+}
+
+.btn-action {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 4px 9px;
+    font: inherit;
+    color: var(--plum);
+    background: #F3E5C2;
+    border: 2px solid var(--plum);
+    border-radius: 10px;
+    box-shadow: inset 0 -4px 0 #DCB98A, 0 3px 0 var(--plum);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, background-color 0.1s, box-shadow 0.1s;
+}
+.btn-action:hover { background: #FFF3D6; }
+.btn-action:active,
+.btn-action.actif {
+    transform: translateY(2px);
+    box-shadow: inset 0 -2px 0 #DCB98A, 0 1px 0 var(--plum);
+}
+.btn-action.actif {
+    background: #C0D470;
+    box-shadow: inset 0 -3px 0 #7E9A45, 0 1px 0 var(--plum);
+}
+.btn-action.disabled {
+    color: #8C7F86;
+    background: #CFC6B4;
+    box-shadow: inset 0 -4px 0 #B5AC9A, 0 3px 0 var(--plum);
+    pointer-events: none;
+}
+.btn-action.disabled .action-icon { opacity: 0.45; }
+.btn-action:focus-visible { outline: 3px solid var(--color-highlight, #EAE178); outline-offset: 2px; }
+.btn-action.btn-tutorial-highlight {
+    background: #FFF6C9;
+    border-color: #EAE178;
+    animation: hud-glow 1.4s ease-in-out infinite;
+}
+
+.action-icon {
+    width: clamp(18px, 5.4vw, 26px);
+    height: clamp(18px, 5.4vw, 26px);
+    filter: drop-shadow(0 2px 0 rgba(107, 75, 91, 0.35));
+}
+.action-icon-footprints { stroke: #7E9A45; }
+.action-icon-zap        { stroke: #C9A227; }
+.action-icon-sword      { stroke: #A35D6B; }
+.action-icon-sparkles   { stroke: #8A6AA8; }
+.btn-action.disabled .action-icon { stroke: currentColor; }
+
+.action-label {
+    width: 100%;
+    font-size: clamp(10px, 2.7vw, 15px);
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- Panneaux de stats (cœurs + énergie), bordure à la couleur du joueur --- */
+.stats-container {
+    position: absolute;
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    font-weight: 700;
+    color: var(--plum);
+    background: #F3E5C2;
+    border: 3px solid var(--player-color, #8FB34A);
+    border-radius: 999px;
+    box-shadow: inset 0 -3px 0 #DCB98A, 0 4px 0 rgba(20, 24, 52, 0.45);
+    pointer-events: none;
+}
+.opponent-stats { top: max(12px, env(safe-area-inset-top)); transition: top 0.25s ease-out; }
+/* Pendant le tutoriel, la boîte de texte occupe le haut de l'écran : le panneau adverse passe dessous */
+body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(12px, env(safe-area-inset-top)) + 130px); }
+.player-stats { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); }
+
+.stat-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 4px;
+    border-radius: 10px;
+}
+.stat-energy {
+    gap: 2px;
+    padding: 6px 4px 3px;
+    border-top: 2px dashed #C49A6C;
+    border-radius: 0 0 10px 10px;
+}
+.stat-group.highlight-ui { animation: hud-glow-soft 1.4s ease-in-out infinite; }
+
+.icon-heart { width: clamp(18px, 5vw, 24px); height: clamp(18px, 5vw, 24px); fill: #CB878C; }
+.icon-heart { transition: fill 0.2s, opacity 0.2s; }
+.icon-heart.lost { fill: none; opacity: 0.4; }
+.icon-energy { width: clamp(16px, 4.6vw, 22px); height: clamp(16px, 4.6vw, 22px); fill: #EAE178; }
+.stat-extra {
+    margin-top: 2px;
+    font-size: clamp(13px, 3.6vw, 17px);
+    line-height: 1;
+    color: #A35D6B;
+}
+.stat-energy-value {
+    min-width: 1ch;
+    font-size: clamp(16px, 4.4vw, 21px);
+    line-height: 1;
+}
+
+/* --- Action sélectionnée (body[data-action], voir UI.setActionMode) --- */
+body[data-action="mouvement"] #gameCanvas { cursor: pointer; }
+body[data-action^="attaque"] #gameCanvas { cursor: crosshair; }
+body[data-action="recharge"] #gameCanvas { cursor: pointer; }
+/* Recharge : léger halo qui respire sur les bords de l'écran = « touchez n'importe où » */
+body[data-action="recharge"]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 3px rgba(234, 225, 120, 0.5), inset 0 0 70px rgba(234, 225, 120, 0.3);
+    animation: tap-anywhere 1.6s ease-in-out infinite;
+}
+@keyframes tap-anywhere { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* Perte d'un cœur : petit rebond du panneau */
+.stats-container.hit { animation: hud-hit 0.35s ease-out; }
+
+@keyframes hud-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(234, 225, 120, 0); }
+    50% { box-shadow: 0 0 18px 2px rgba(234, 225, 120, 0.9); }
+}
+@keyframes hud-glow-soft {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(234, 225, 120, 0); background-color: transparent; }
+    50% { box-shadow: 0 0 16px 2px rgba(234, 225, 120, 0.9); background-color: rgba(234, 225, 120, 0.2); }
+}
+@keyframes hud-hit {
+    0%, 100% { transform: none; }
+    30% { transform: translateX(-5px) rotate(-2deg); }
+    65% { transform: translateX(4px) rotate(1.5deg); }
+}
+
+/* =========================================================
+   TUTORIEL
+   ========================================================= */
+.tutorial-box {
+    position: absolute;
+    top: max(8px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92%, 480px);
+    padding: 14px 20px 16px;
+    font-size: clamp(16px, 4.2vw, 19px);
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--text);
+    background: #FFF8E6;
+    border: var(--border) solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 3px var(--cream), 0 5px 0 var(--wood-dark), var(--drop-soft);
+    z-index: 300;
+    pointer-events: none;
+    animation: panelIn 0.25s ease-out;
+}
+.tutorial-box p { margin: 0; }
+
+/* =========================================================
+   ANIMATIONS
+   ========================================================= */
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes titlePop { from { opacity: 0; transform: scale(0.8) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-4px) scaleY(1.04); } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* =========================================================
+   ORIENTATION
+   ========================================================= */
+.icon-portrait-only { display: none !important; }
+.text-landscape-only { display: flex; flex: 1; align-items: center; justify-content: center; }
+.icon-portrait { display: none; }
+
+@media (orientation: portrait) {
+    .icon-portrait-only { display: flex !important; }
+    .text-landscape-only { display: none !important; }
+
+    #btn-back-menu,
+    #btn-back-tut,
+    #btn-back-multiplayer,
+    #btn-back-perso-portrait {
+        position: fixed !important;
+        top: max(16px, env(safe-area-inset-top)) !important;
+        left: 16px !important;
+        width: clamp(48px, 11vw, 58px) !important;
+        height: clamp(48px, 11vw, 58px) !important;
+        padding: 0 0 4px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        z-index: 200 !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+    }
+
+    #btn-back-menu .icon-portrait,
+    #btn-back-tut .icon-portrait,
+    #btn-back-multiplayer .icon-portrait,
+    #btn-back-perso-portrait .icon-portrait {
+        width: 55% !important;
+        height: 55% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+/* Petits écrans en paysage : on compacte */
+@media (orientation: landscape) and (max-height: 500px) {
+    /* HUD : panneaux de vie en ligne (une colonne de cœurs ne tient pas en hauteur) */
+    .stats-container { flex-direction: row; padding: 3px 8px; }
+    .stat-group { flex-direction: row; }
+    .stat-energy { padding: 3px 6px 3px 8px; border-top: 0; border-left: 2px dashed #C49A6C; border-radius: 0 10px 10px 0; }
+    .stat-extra { margin: 0 0 0 2px; }
+    .player-stats { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 78px); }
+    body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(8px, env(safe-area-inset-top)) + 78px); }
+    .action-bar { bottom: max(8px, env(safe-area-inset-bottom)); padding: 6px; gap: 6px; }
+    .btn-action { padding: 5px 4px 7px; }
+    /* Boîte du tutoriel plus large et plus basse : moins de lignes */
+    .tutorial-box { width: min(72%, 640px); padding: 8px 14px 10px; font-size: 15px; }
+    .screen-overlay h1 { font-size: clamp(26px, 6vh, 40px); margin-bottom: 12px; }
+    .menu-actions { gap: 8px; padding: 14px 18px; }
+    .btn-menu { padding: 8px 16px 11px; }
+}

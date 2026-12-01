@@ -1,0 +1,123 @@
+// --- FILE D'ATTENTE DES ACTIONS (MODE BPM) ---
+// Affichée à côté d'une grille : une mini-carte par action à venir.
+
+import { ThemeColors } from '../core/config.js';
+import { getAttackCells } from '../data/attacks.js';
+
+/**
+ * Calcule les dimensions d'affichage de la file d'attente selon la hauteur de l'écran
+ * @param {Grid} grid : Grille associée
+ * @param {number} viewHeight : Hauteur de la vue
+ * @param {number} queueSize : Nombre d'emplacements
+ * @return {{miniCellSize: number, boxWidth: number, boxHeight: number, slotHeight: number}} Dimensions
+ */
+export function getQueueDimensions(grid, viewHeight, queueSize) {
+    const spacing = 14;
+    const maxSlotHeight = (viewHeight * 0.8) / queueSize;
+    const dynamicCellSize = (maxSlotHeight - spacing) / grid.rows;
+    const miniCellSize = Math.max(8, Math.min(dynamicCellSize, grid.cellSize / 5));
+    const boxWidth = grid.cols * miniCellSize;
+    const boxHeight = grid.rows * miniCellSize;
+    return { miniCellSize, boxWidth, boxHeight, slotHeight: boxHeight + spacing };
+}
+
+/**
+ * Position de départ de la file, à gauche ou à droite de l'île
+ * @param {Grid} grid : Grille associée
+ * @param {{boxWidth: number}} dims : Dimensions de la file
+ * @param {string} side : "left" ou "right"
+ * @return {{x: number, y: number}} Coin haut-gauche
+ */
+export function getQueuePosition(grid, dims, side) {
+    const b = grid.getBounds();
+    const pad = 12;
+    return {
+        x: Math.max(6, side === "left" ? b.left - dims.boxWidth - pad : b.right + pad),
+        y: b.groundTop
+    };
+}
+
+/**
+ * Indique si une mini-case est touchée par l'action
+ */
+function isTargeted(grid, act, c, r) {
+    return getAttackCells(act, grid.cols, grid.rows).some(t => t.col === c && t.row === r);
+}
+
+/**
+ * Dessine un emplacement de la file
+ */
+function drawSlot(ctx, grid, act, x, y, dims, playerColor, showMiniGrid, alpha) {
+    const { miniCellSize, boxWidth, boxHeight } = dims;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Cadre en bois
+    ctx.beginPath();
+    ctx.roundRect(x - 4, y - 4, boxWidth + 8, boxHeight + 8, 6);
+    ctx.fillStyle = ThemeColors.SURFACE_BORDER;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = ThemeColors.OUTLINE;
+    ctx.stroke();
+
+    if (showMiniGrid) {
+        for (let r = 0; r < grid.rows; r++) {
+            for (let c = 0; c < grid.cols; c++) {
+                const tile = grid.tiles[r][c];
+                if (!tile || !tile.active) continue;
+                let color = ThemeColors.SURFACE;
+                if (isTargeted(grid, act, c, r)) color = act.type === "attaque_normale" ? playerColor : ThemeColors.DANGER;
+                ctx.fillStyle = color;
+                ctx.fillRect(x + c * miniCellSize + 1, y + r * miniCellSize + 1, miniCellSize - 2, miniCellSize - 2);
+            }
+        }
+    } else {
+        ctx.beginPath();
+        ctx.roundRect(x, y, boxWidth, boxHeight, 4);
+        ctx.fillStyle = ThemeColors.SURFACE;
+        ctx.fill();
+
+        if (act) {
+            const size = Math.min(boxWidth, boxHeight);
+            const cx = x + boxWidth / 2, cy = y + boxHeight / 2;
+            ctx.beginPath();
+            if (act.type === "attaque_normale") {
+                ctx.arc(cx, cy, size / 3, 0, Math.PI * 2);
+                ctx.fillStyle = playerColor;
+            } else {
+                ctx.roundRect(cx - size / 3, cy - size / 3, size * 2 / 3, size * 2 / 3, 4);
+                ctx.fillStyle = ThemeColors.DANGER;
+            }
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = ThemeColors.OUTLINE;
+            ctx.stroke();
+        }
+    }
+    ctx.restore();
+}
+
+/**
+ * Dessine la file d'attente complète à côté d'une grille
+ * @param {CanvasRenderingContext2D} ctx : Contexte graphique
+ * @param {Grid} grid : Grille associée
+ * @param {Array<Object|null>} queue : Actions en attente
+ * @param {Object} options : { queueSize, playerColor, side, slideAnim, direction, showMiniGrid, viewHeight }
+ */
+export function drawQueue(ctx, grid, queue, { queueSize, playerColor, side = "left", slideAnim = 0, direction = "up", showMiniGrid = false, viewHeight = window.innerHeight }) {
+    if (!queue || queueSize === 0) return;
+    const dims = getQueueDimensions(grid, viewHeight, queueSize);
+    const pos = getQueuePosition(grid, dims, side);
+
+    for (let i = 0; i < queueSize; i++) {
+        const displayIndex = (direction === "down") ? (queueSize - 1 - i) : i;
+        const y = pos.y + (displayIndex + (direction === "down" ? -slideAnim : slideAnim)) * dims.slotHeight;
+        let alpha = 1;
+        if (slideAnim > 0 && i === queueSize - 1) {
+            if (direction === "down" && i === 0) alpha = slideAnim;
+            else if (direction === "up") alpha = 1 - slideAnim;
+        }
+        drawSlot(ctx, grid, queue[i], pos.x, y, dims, playerColor, showMiniGrid, alpha);
+    }
+}

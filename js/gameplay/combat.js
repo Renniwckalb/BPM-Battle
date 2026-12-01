@@ -1,6 +1,6 @@
 import { GameConfig } from '../core/config.js';
-import { SpecialAttacks } from '../core/attack.js';
-import { SpecialRules } from '../core/rules.js';
+import { getAttackCells } from '../data/attacks.js';
+import { SpecialRules } from './rules.js';
 
 /**
  * Génère une action aléatoire cohérente pour l'intelligence artificielle
@@ -70,36 +70,13 @@ export function applyBpmAttack(attack, targetPlayer, targetGrid) {
  * @param {Player} targetPlayer : Joueur susceptible d'être touché
  */
 function resolveImpact(attack, targetGrid, targetPlayer) {
-    let cibles = [];
-    
-    if (attack.type === "attaque_normale") {
-        cibles.push({ col: attack.col, row: attack.row });
-    } else if (attack.type === "attaque_special") {
-        const attackDef = SpecialAttacks[attack.id];
-        if (attackDef) {
-            cibles = attackDef.getTargets(attack.col, attack.row, targetGrid.cols, targetGrid.rows);
-        }
-    }
-    
-    if (cibles.length > 0) {
-        let entitesTouchees = new Set();
-        
-        cibles.forEach(cible => {
-            let wCol = (cible.col % targetGrid.cols + targetGrid.cols) % targetGrid.cols;
-            let wRow = (cible.row % targetGrid.rows + targetGrid.rows) % targetGrid.rows;
-            
-            targetGrid.flashCell(wCol, wRow);
-            
-            let tile = targetGrid.getTile(wCol, wRow);
-            if (tile && tile.occupant) {
-                entitesTouchees.add(tile.occupant);
-            }
-        });
-        
-        entitesTouchees.forEach(entite => {
-            if (entite === targetPlayer) takeDamage(targetPlayer);
-        });
-    }
+    const touched = new Set();
+    getAttackCells(attack, targetGrid.cols, targetGrid.rows).forEach(({ col, row }) => {
+        targetGrid.flashCell(col, row);
+        const tile = targetGrid.getTile(col, row);
+        if (tile && tile.occupant) touched.add(tile.occupant);
+    });
+    if (touched.has(targetPlayer)) takeDamage(targetPlayer);
 }
 
 /**
@@ -108,8 +85,5 @@ function resolveImpact(attack, targetGrid, targetPlayer) {
  */
 function takeDamage(player) {
     player.hp -= 1;
-    if (!player.baseColor) player.baseColor = player.color;
-    player.color = "white";
-    if (player.damageTimer) clearTimeout(player.damageTimer);
-    player.damageTimer = setTimeout(() => { player.color = player.baseColor; }, 150);
+    player.flashDamage();
 }

@@ -83,3 +83,21 @@ export const SpecialAttacks = {
         }
     }
 };
+
+/**
+ * Cases réellement touchées par une attaque (normale ou spéciale), ramenées dans la grille
+ * (une zone qui déborde reprend de l'autre côté). Source unique pour le combat, la file BPM,
+ * la visée et l'aperçu de personnalisation.
+ * @param {{type: string, id?: string, col: number, row: number}|null} attack : Attaque
+ * @param {number} cols : Nombre de colonnes de la grille ciblée
+ * @param {number} rows : Nombre de lignes de la grille ciblée
+ * @return {Array<{col: number, row: number}>} Cases touchées
+ */
+export function getAttackCells(attack, cols, rows) {
+    if (!attack) return [];
+    const wrap = (v, n) => ((v % n) + n) % n;
+    const raw = attack.type === "attaque_normale"
+        ? [{ col: attack.col, row: attack.row }]
+        : SpecialAttacks[attack.id]?.getTargets(attack.col, attack.row, cols, rows) || [];
+    return raw.map(t => ({ col: wrap(t.col, cols), row: wrap(t.row, rows) }));
+}
