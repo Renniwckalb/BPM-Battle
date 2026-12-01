@@ -7,6 +7,8 @@ let lastState = {
     p2Energy: -1,
     p1Hp: -1,
     p2Hp: -1,
+    p1Color: null,
+    p2Color: null,
     isResolving: null
 };
 
@@ -19,9 +21,31 @@ export function resetHUDState() {
         p2Energy: -1,
         p1Hp: -1,
         p2Hp: -1,
+        p1Color: null,
+        p2Color: null,
         isResolving: null
     };
 }
+
+// --- HUD DE COMBAT : panneaux de stats (cœurs + énergie) et barre d'actions (index.html) ---
+/**
+ * Éléments d'un panneau de stats
+ * @param {string} id : Identifiant du panneau ("stats-p1" ou "stats-p2")
+ * @return {{root: HTMLElement, hearts: HTMLElement, heartIcons: Element[], extra: HTMLElement, energy: HTMLElement, energyValue: HTMLElement}}
+ */
+function statsPanel(id) {
+    const root = document.getElementById(id);
+    return {
+        root,
+        hearts: root.querySelector(".stat-hearts"),
+        heartIcons: [...root.querySelectorAll(".icon-heart")],
+        extra: root.querySelector(".stat-extra"),
+        energy: root.querySelector(".stat-energy"),
+        energyValue: root.querySelector(".stat-energy-value")
+    };
+}
+const STATS = { p1: statsPanel("stats-p1"), p2: statsPanel("stats-p2") };
+const actionButtons = [...document.querySelectorAll("#ui-container .btn-action")];
 
 // Récupération de tous les éléments du DOM
 export const DOM = {
@@ -45,7 +69,9 @@ export const DOM = {
     btnBackPersoPortrait: document.getElementById("btn-back-perso-portrait"),
     btnBackPersoLandscape: document.getElementById("btn-back-perso-landscape"),
     btnSavePerso: document.getElementById("btn-save-perso"),
-    persoGridCells: document.querySelectorAll("#perso-grid-preview .grid-cell"),
+    persoGridPreview: document.getElementById("perso-grid-preview"),
+    avatarPreview: document.getElementById("avatar-preview"),
+    appearanceOptions: document.getElementById("appearance-options"),
     attackTypesContainer: document.getElementById("attack-types-container"),
     
     // Menu de création de partie
@@ -74,15 +100,16 @@ export const DOM = {
     endButtons: document.getElementById("end-buttons"),
     
     // Écran de combat
-    boutons: document.querySelectorAll(".btn-action"),
-    energyP1Container: document.getElementById("energy-p1").parentElement,
-    energyP2Container: document.getElementById("energy-p2").parentElement,
-    energyP1Text: document.getElementById("energy-p1"),
-    energyP2Text: document.getElementById("energy-p2"),
-    btnMove: document.querySelector('[data-action="mouvement"]'),
-    btnRecharge: document.querySelector('[data-action="recharge"]'),
-    btnAttack: document.querySelector('[data-action="attaque_normale"]'),
-    btnSpecial: document.querySelector('[data-action="attaque_special"]'),
+    uiContainer: document.getElementById("ui-container"),
+    boutons: actionButtons,
+    energyP1Container: STATS.p1.energy,
+    energyP2Container: STATS.p2.energy,
+    heartsP1Container: STATS.p1.hearts,
+    heartsP2Container: STATS.p2.hearts,
+    btnMove: actionButtons[0],
+    btnRecharge: actionButtons[1],
+    btnAttack: actionButtons[2],
+    btnSpecial: actionButtons[3],
 
     // Menu de langues
     langMenu: document.getElementById("lang-menu"),
@@ -117,19 +144,22 @@ export const DOM = {
  * @param {number} hp : Points de vie actuels
  */
 function updatePlayerHearts(playerId, hp) {
-    const hearts = document.querySelectorAll(`#stats-${playerId} .heart`);
-    const extraHpSpan = document.querySelector(`#stats-${playerId} .extra-hp`);
-    
-    hearts.forEach((heart, index) => {
-        heart.style.display = (index < hp) ? "block" : "none";
-    });
-    
-    if (hp > 3) {
-        extraHpSpan.hidden = false;
-        extraHpSpan.innerText = "+" + (hp - 3);
-    } else {
-        extraHpSpan.hidden = true;
-    }
+    const panel = STATS[playerId];
+    // Cœurs perdus : affichés vides (contour seul) pour que la perte reste lisible, même à 0 PV
+    panel.heartIcons.forEach((icon, index) => icon.classList.toggle("lost", index >= hp));
+    panel.extra.textContent = "+" + Math.max(0, hp - 3);
+    panel.extra.hidden = hp <= 3;
+}
+
+/**
+ * Relance une animation CSS de classe sur un élément
+ * @param {HTMLElement} el : Élément
+ * @param {string} cls : Classe portant l'animation
+ */
+function replayAnimation(el, cls) {
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
 }
 
 /**
@@ -144,12 +174,12 @@ export function updateHUD(myRole, p1, p2, isResolving) {
     let energyChanged = false;
     
     if (lastState.p1Energy !== p1.energy) {
-        DOM.energyP1Text.innerText = p1.energy;
+        STATS.p1.energyValue.textContent = String(p1.energy);
         lastState.p1Energy = p1.energy;
         energyChanged = true;
     }
     if (lastState.p2Energy !== p2.energy) {
-        DOM.energyP2Text.innerText = p2.energy;
+        STATS.p2.energyValue.textContent = String(p2.energy);
         lastState.p2Energy = p2.energy;
         energyChanged = true;
     }
@@ -163,12 +193,24 @@ export function updateHUD(myRole, p1, p2, isResolving) {
         DOM.energyP2Container.hidden = true;
     }
 
+    // Bordure des panneaux de stats à la couleur de chaque joueur
+    if (lastState.p1Color !== p1.color) {
+        STATS.p1.root.style.setProperty("--player-color", p1.color);
+        lastState.p1Color = p1.color;
+    }
+    if (lastState.p2Color !== p2.color) {
+        STATS.p2.root.style.setProperty("--player-color", p2.color);
+        lastState.p2Color = p2.color;
+    }
+
     // Mise à jour des cœurs
     if (lastState.p1Hp !== p1.hp) {
+        if (p1.hp < lastState.p1Hp) replayAnimation(STATS.p1.root, "hit");
         updatePlayerHearts("p1", p1.hp);
         lastState.p1Hp = p1.hp;
     }
     if (lastState.p2Hp !== p2.hp) {
+        if (p2.hp < lastState.p2Hp) replayAnimation(STATS.p2.root, "hit");
         updatePlayerHearts("p2", p2.hp);
         lastState.p2Hp = p2.hp;
     }
@@ -202,6 +244,15 @@ export function updateHUD(myRole, p1, p2, isResolving) {
  */
 export function lockAllActions() {
     DOM.boutons.forEach(b => b.classList.add("disabled"));
+}
+
+/**
+ * Expose l'action en cours au CSS (body[data-action]) : curseur adapté, halo « touchez l'écran » pour la recharge
+ * @param {string|null} action : Action sélectionnée (null = aucune)
+ */
+export function setActionMode(action) {
+    if (action) document.body.dataset.action = action;
+    else delete document.body.dataset.action;
 }
 
 /**
@@ -271,13 +322,10 @@ export function showMainMenu(targetMenu = "base") {
  */
 export function prepareStartGame(myRole) {
     DOM.mainMenu.hidden = true;
-    if (myRole === "p2") {
-        document.getElementById("stats-p2").className = "stats-container player-stats";
-        document.getElementById("stats-p1").className = "stats-container opponent-stats";
-    } else {
-        document.getElementById("stats-p1").className = "stats-container player-stats";
-        document.getElementById("stats-p2").className = "stats-container opponent-stats";
-    }
+    const me = (myRole === "p2") ? STATS.p2.root : STATS.p1.root;
+    const opponent = (myRole === "p2") ? STATS.p1.root : STATS.p2.root;
+    me.className = "stats-container player-stats";
+    opponent.className = "stats-container opponent-stats";
 }
 
 /**
@@ -288,77 +336,54 @@ export function prepareStartGame(myRole) {
  */
 export function updateTutorialStep(stepNumber, p1Energy = 0, isFail = false) {
     if ((stepNumber > 0 && stepNumber <= 15) || (stepNumber >= 20 && stepNumber <= 25)) {
-        let textKey = isFail ? `tut_fail_${stepNumber}` : `tut_${stepNumber}`;
+        // Pas de message d'erreur pour cette étape : on réaffiche la consigne plutôt que la clé brute
+        const failKey = `tut_fail_${stepNumber}`;
+        const textKey = isFail && getText(failKey) !== failKey ? failKey : `tut_${stepNumber}`;
         DOM.tutorialMessage.innerText = getText(textKey);
     }
 
-    document.querySelectorAll('.highlight-ui').forEach(el => el.classList.remove("highlight-ui"));
+    const hearts = [DOM.heartsP1Container, DOM.heartsP2Container];
+    const energies = [DOM.energyP1Container, DOM.energyP2Container];
+    [...hearts, ...energies].forEach(el => el.classList.remove("highlight-ui"));
     DOM.boutons.forEach(btn => btn.classList.remove("btn-tutorial-highlight"));
     window.highlightBpmQueue = false;
 
     switch (stepNumber) {
         case 5:
-            document.querySelectorAll('.hearts').forEach(el => el.classList.add("highlight-ui"));
+            hearts.forEach(el => el.classList.add("highlight-ui"));
             break;
         case 6:
-            document.querySelectorAll('.energy-text').forEach(el => el.classList.add("highlight-ui"));
+            energies.forEach(el => el.classList.add("highlight-ui"));
             break;
         case 7:
             DOM.boutons.forEach(btn => btn.classList.add("btn-tutorial-highlight"));
             break;
         case 9:
         case 22:
-            document.querySelector('[data-action="mouvement"]').classList.add("btn-tutorial-highlight");
+            DOM.btnMove.classList.add("btn-tutorial-highlight");
             break;
         case 10:
         case 12:
         case 23:
-            document.querySelector('[data-action="recharge"]').classList.add("btn-tutorial-highlight");
+            DOM.btnRecharge.classList.add("btn-tutorial-highlight");
             break;
         case 11:
         case 13:
-            document.querySelectorAll('.energy-text').forEach(el => el.classList.add("highlight-ui"));
-            document.querySelector('[data-action="attaque_normale"]').classList.add("btn-tutorial-highlight");
+            energies.forEach(el => el.classList.add("highlight-ui"));
+            DOM.btnAttack.classList.add("btn-tutorial-highlight");
             break;
         case 14:
-            if (p1Energy < 3) document.querySelector('[data-action="recharge"]').classList.add("btn-tutorial-highlight");
-            else document.querySelector('[data-action="attaque_special"]').classList.add("btn-tutorial-highlight");
-            document.querySelectorAll('.energy-text').forEach(el => el.classList.add("highlight-ui"));
+            if (p1Energy < 3) DOM.btnRecharge.classList.add("btn-tutorial-highlight");
+            else DOM.btnSpecial.classList.add("btn-tutorial-highlight");
+            energies.forEach(el => el.classList.add("highlight-ui"));
             break;
         case 24:
-            document.querySelectorAll('.energy-text').forEach(el => el.classList.add("highlight-ui"));
-            document.querySelector('[data-action="attaque_normale"]').classList.add("btn-tutorial-highlight");
+            energies.forEach(el => el.classList.add("highlight-ui"));
+            DOM.btnAttack.classList.add("btn-tutorial-highlight");
             window.highlightBpmQueue = true;
             break;
         case 25:
             window.highlightBpmQueue = true;
             break;
     }
-}
-
-/**
- * Crée un bouton d'action contenant un sprite SVG centré
- * @param {string} actionName : L'action rattachée (ex: "attaque_normale")
- * @param {string} iconId : L'ID du symbol SVG (ex: "icon-sword")
- * @returns {HTMLButtonElement} : Le bouton prêt à être inséré dans le DOM
- */
-export function createSvgButton(actionName, iconId) {
-    // Création du bouton classique
-    const btn = document.createElement('button');
-    btn.className = 'btn-action';
-    btn.setAttribute('data-action', actionName);
-
-    // Création de la balise <svg>
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'btn-icon-svg');
-
-    // Création de la balise <use>
-    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    use.setAttribute('href', `#${iconId}`);
-
-    // Assemblage
-    svg.appendChild(use);
-    btn.appendChild(svg);
-
-    return btn;
 }

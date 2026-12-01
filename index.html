@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0B1030">
+    <meta name="theme-color" content="#141A33">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap">
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="data:,">
     <title>BPM Battle</title>
 </head>
@@ -16,51 +16,89 @@
     <!-- Sprite-->
     <svg style="display: none;" aria-hidden="true">
         <defs>
-            <symbol id="icon-heart" viewBox="-1 -1 34 32">
-                <path d="M23.5,0C20.9,0,18.4,1.6,17,4.1C15.6,1.6,13.1,0,10.4,0C4.6,0,0,4.6,0,10.4c0,8.1,12.9,15.2,16,18.5,c3.1-3.3,16-10.4,16-18.5C32,4.6,27.4,0,23.6,0z" stroke="currentColor" stroke-width="1" fill="currentColor"/>
-            </symbol>
 
             <symbol id="icon-return" viewBox="0 0 24 24">
                 <path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z" fill="currentColor"/>
             </symbol>
+
+            <!-- Icônes du HUD (Lucide, licence ISC) : trait et remplissage hérités du <svg class="icon"> -->
+            <symbol id="icon-heart" viewBox="0 0 24 24">
+                <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+            </symbol>
+            <symbol id="icon-zap" viewBox="0 0 24 24">
+                <path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>
+            </symbol>
+            <symbol id="icon-footprints" viewBox="0 0 24 24">
+                <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/>
+                <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>
+                <path d="M16 17h4"/>
+                <path d="M4 13h4"/>
+            </symbol>
+            <symbol id="icon-sword" viewBox="0 0 24 24">
+                <path d="m11 19-6-6"/>
+                <path d="m5 21-2-2"/>
+                <path d="m8 16-4 4"/>
+                <path d="M9.5 17.5 20.414 6.586A2 2 0 0021 5.172V3h-2.172a2 2 0 00-1.414.586L6.5 14.5"/>
+            </symbol>
+            <symbol id="icon-sparkles" viewBox="0 0 24 24">
+                <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>
+                <path d="M20 2v4"/>
+                <path d="M22 4h-4"/>
+                <circle cx="4" cy="20" r="2"/>
+            </symbol>
+
         </defs>
     </svg>
     <!-- Le Terrain de Jeu -->
     <canvas id="gameCanvas"></canvas>
 
-    <!-- STATS ADVERSAIRE -->
+    <!-- HUD DE COMBAT : panneaux de stats (cœurs + énergie) et barre d'actions -->
     <div id="stats-p2" class="stats-container opponent-stats">
-        <div class="hearts">
-            <svg class="heart"><use href="#icon-heart"></use></svg>
-            <svg class="heart"><use href="#icon-heart"></use></svg>
-            <svg class="heart"><use href="#icon-heart"></use></svg>
-            <span class="extra-hp" hidden>+0</span>
+        <div class="stat-group stat-hearts">
+            <svg class="icon icon-heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            <svg class="icon icon-heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            <svg class="icon icon-heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            <span class="stat-extra" hidden>+0</span>
         </div>
-        <div class="energy-text"><span data-i18n="energy">Énergie: </span><span id="energy-p2">0</span></div>
+        <div class="stat-group stat-energy">
+            <svg class="icon icon-energy" aria-hidden="true"><use href="#icon-zap"></use></svg>
+            <span class="stat-energy-value">0</span>
+        </div>
     </div>
-
-    <!-- STATS JOUEUR -->
     <div id="stats-p1" class="stats-container player-stats">
-        <div class="hearts">
-            <svg class="heart"><use href="#icon-heart"></use></svg>
-            <svg class="heart"><use href="#icon-heart"></use></svg>
-            <svg class="heart"><use href="#icon-heart"></use></svg>
-            <span class="extra-hp" hidden>+0</span>
+        <div class="stat-group stat-hearts">
+            <svg class="icon icon-heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            <svg class="icon icon-heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            <svg class="icon icon-heart" aria-hidden="true"><use href="#icon-heart"></use></svg>
+            <span class="stat-extra" hidden>+0</span>
         </div>
-        <div class="energy-text"><span data-i18n="energy">Énergie: </span><span id="energy-p1">0</span></div>
+        <div class="stat-group stat-energy">
+            <svg class="icon icon-energy" aria-hidden="true"><use href="#icon-zap"></use></svg>
+            <span class="stat-energy-value">0</span>
+        </div>
     </div>
-
-    <!-- BOUTONS D'ACTION -->
-    <div id="ui-container">
-        <button class="btn-action" data-action="mouvement" data-i18n="action_move">Déplacement</button>
-        <button class="btn-action" data-action="recharge" data-i18n="action_charge">Recharge</button>
-        <button class="btn-action" data-action="attaque_normale" data-i18n="action_attack">Attaque</button>
-        <button class="btn-action" data-action="attaque_special" data-i18n="action_special">Spécial</button>
+    <div id="ui-container" class="action-bar">
+        <button type="button" class="btn-action" data-action="mouvement">
+            <svg class="icon action-icon action-icon-footprints" aria-hidden="true"><use href="#icon-footprints"></use></svg>
+            <span class="action-label" data-i18n="action_move">Déplacement</span>
+        </button>
+        <button type="button" class="btn-action" data-action="recharge">
+            <svg class="icon action-icon action-icon-zap" aria-hidden="true"><use href="#icon-zap"></use></svg>
+            <span class="action-label" data-i18n="action_charge">Recharge</span>
+        </button>
+        <button type="button" class="btn-action" data-action="attaque_normale">
+            <svg class="icon action-icon action-icon-sword" aria-hidden="true"><use href="#icon-sword"></use></svg>
+            <span class="action-label" data-i18n="action_attack">Attaque</span>
+        </button>
+        <button type="button" class="btn-action" data-action="attaque_special">
+            <svg class="icon action-icon action-icon-sparkles" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+            <span class="action-label" data-i18n="action_special">Spécial</span>
+        </button>
     </div>
 
     <!-- ÉCRAN TITRE -->
     <div id="main-menu" class="screen-overlay">
-        <h1>BPM Battle</h1>
+        <h1 class="game-title"><span class="title-sprout" aria-hidden="true"></span>BPM Battle</h1>
         
         <!-- MENU PRINCIPAL -->
         <div id="menu-base" class="menu-actions">
@@ -101,21 +139,25 @@
             </button>
             
             <h2 class="menu-title" data-i18n="title_perso">Personnalisation</h2>
-            
-            <!-- Boule du joueur -->
-            <div class="player-avatar-preview"></div>
-            
-            <!-- Types d'attaques -->
-            <div id="attack-types-container" class="perso-attack-types">
+
+            <!-- Onglets (logique générique : js/ui/tabs.js) -->
+            <div class="tabs" role="tablist" data-tabs="perso">
+                <button type="button" class="tab" role="tab" id="tab-perso-character" aria-controls="panel-perso-character" data-tab="character" data-i18n="tab_character">Personnage</button>
+                <button type="button" class="tab" role="tab" id="tab-perso-attack" aria-controls="panel-perso-attack" data-tab="attack" data-i18n="tab_attack">Attaque</button>
             </div>
-            
-            <!-- Grille 3x3 -->
-            <div id="perso-grid-preview" class="grid-preview-3x3">
-                <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
-                <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
-                <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+
+            <!-- Onglets : .perso-preview (aperçu) + .perso-choices (choix) ; côte à côte en paysage -->
+            <div class="tab-panel perso-panel" role="tabpanel" id="panel-perso-character" aria-labelledby="tab-perso-character" data-tab-panel="perso:character">
+                <div class="perso-preview"><canvas id="avatar-preview" class="player-avatar-preview" aria-hidden="true"></canvas></div>
+                <div id="appearance-options" class="appearance-editor perso-choices"></div>
             </div>
-            
+
+            <!-- Onglet Attaque : aperçu de la zone sur une grille 3x3 + choix de l'attaque spéciale -->
+            <div class="tab-panel perso-panel" role="tabpanel" id="panel-perso-attack" aria-labelledby="tab-perso-attack" data-tab-panel="perso:attack" hidden>
+                <div class="perso-preview"><div id="perso-grid-preview" class="grid-preview-3x3"></div></div>
+                <div id="attack-types-container" class="perso-attack-types perso-choices"></div>
+            </div>
+
             <!-- Boutons du bas -->
             <div class="perso-bottom-actions">
                 <button id="btn-back-perso-landscape" class="btn-menu btn-blue text-landscape-only">
@@ -176,8 +218,8 @@
                     <!-- Paramètres BPM -->
                     <div id="bpm-advanced-settings" hidden>
                         <div class="setting-group">
-                            <label data-i18n="label_bpm_tempo">Vitesse (ms) :</label>
-                            <input type="number" id="setting-bpm-tempo" class="input-code" value="750" min="300" max="3000" step="100">
+                            <label data-i18n="label_bpm_tempo">Tempo (BPM) :</label>
+                            <input type="number" id="setting-bpm-tempo" class="input-code" value="80" min="20" max="200" step="0.01" inputmode="decimal">
                         </div>
                     </div>
                     <hr class="menu-sep">
@@ -234,8 +276,8 @@
     </div>
 
     <!-- LIBRAIRIES ET SCRIPTS -->
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-    <script type="module" src="js/game.js"></script>
+    <script defer src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script type="module" src="js/main.js"></script>
     <!--
     -->
     <!-- Chargement de la variable globale -->
@@ -248,7 +290,8 @@
         // Enregistrement du Service Worker
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./service-worker.js')
+                // updateViaCache 'none' : le service worker et version.js sont toujours relus sur le serveur
+                navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
             });
         }
     </script>

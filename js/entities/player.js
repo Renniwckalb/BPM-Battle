@@ -1,4 +1,5 @@
 import { GameConfig } from '../core/config.js';
+import { drawCharacter, normalizeAppearance } from '../render/character/index.js';
 
 export default class Player {
     /**
@@ -6,13 +7,13 @@ export default class Player {
      * @param {Grid} grid : Grille associée au joueur
      * @param {number} startCol : Colonne de départ
      * @param {number} startRow : Ligne de départ
-     * @param {string} color : Couleur du joueur
+     * @param {string|Object} look : Couleur du joueur, ou apparence complète { shape, face, accessory, color }
      * @param {number} [width=1] : Largeur en cases
      * @param {number} [height=1] : Hauteur en cases
      */
-    constructor(grid, startCol, startRow, color, width = 1, height = 1) {
+    constructor(grid, startCol, startRow, look, width = 1, height = 1) {
         this.grid = grid;
-        this.color = color;
+        this.appearance = normalizeAppearance(typeof look === "string" ? { color: look } : look);
         this.hp = GameConfig.MAX_HP;
         this.energy = 0;
         this.specialAttack = "col";
@@ -24,10 +25,33 @@ export default class Player {
 
         this.visualCol = startCol;
         this.visualRow = startRow;
-        
+        this.hurtUntil = 0;
+
         this.moveRange = 1;
-        
+
         this.placeAt(startCol, startRow);
+    }
+
+    /**
+     * Couleur principale du joueur (celle de son apparence)
+     * @return {string} Couleur
+     */
+    get color() { return this.appearance.color; }
+
+    /**
+     * Change l'apparence du joueur (seuls les éléments fournis sont modifiés)
+     * @param {Object} changes : Éléments à changer, ex: { face: "angry" } ou { color: "#7FA8D6" }
+     */
+    setAppearance(changes) {
+        this.appearance = normalizeAppearance({ ...this.appearance, ...changes });
+    }
+
+    /**
+     * Déclenche le flash de dégâts sur l'avatar
+     * @param {number} [duration=150] : Durée du flash en millisecondes
+     */
+    flashDamage(duration = 150) {
+        this.hurtUntil = Date.now() + duration;
     }
 
     /**
@@ -88,7 +112,7 @@ export default class Player {
         // On empêche le joueur de déborder en bas ou à droite
         let targetCol = Math.min(col, this.grid.cols - this.width);
         let targetRow = Math.min(row, this.grid.rows - this.height);
-        
+
         // Sécurité supplémentaire
         targetCol = Math.max(0, targetCol);
         targetRow = Math.max(0, targetRow);
@@ -109,46 +133,31 @@ export default class Player {
         this.visualCol += (this.col - this.visualCol) * 0.15;
         this.visualRow += (this.row - this.visualRow) * 0.15;
 
-        // Le centre visuel est calculé au milieu de TOUTES les tuiles occupées
-        let centerX = this.grid.x + (this.visualCol * this.grid.cellSize) + ((this.width * this.grid.cellSize) / 2);
-        let centerY = this.grid.y + (this.visualRow * this.grid.cellSize) + ((this.height * this.grid.cellSize) / 2);
-        
-        // On étire le rayon selon la taille
-        let radiusX = (this.width * this.grid.cellSize) * 0.4;
-        let radiusY = (this.height * this.grid.cellSize) * 0.4;
+        // Niveau de la case la plus haute occupée (le joueur "monte" sur les cases surélevées)
+        const targetLevel = Math.max(...this.occupiedTiles.map(t => t.height || 1));
+        if (this.visualLevel === undefined) this.visualLevel = targetLevel;
+        this.visualLevel += (targetLevel - this.visualLevel) * 0.2;
 
-        ctx.save();
-
-        // Anneau lumineux pulsé
-        const pulse = 1 + Math.sin(Date.now() / 400) * 0.05;
-        ctx.beginPath();
-        ctx.ellipse(centerX, centerY, radiusX * 1.18 * pulse, radiusY * 1.18 * pulse, 0, 0, Math.PI * 2);
-        ctx.strokeStyle = this.color;
-        ctx.globalAlpha = 0.35;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-
-        // Orbe avec reflet pastel
-        const grad = ctx.createRadialGradient(
-            centerX - radiusX * 0.35, centerY - radiusY * 0.4, Math.min(radiusX, radiusY) * 0.1,
-            centerX, centerY, Math.max(radiusX, radiusY)
+        const cs = this.grid.cellSize;
+        const center = this.grid.getCellCenter(
+            this.visualCol + (this.width - 1) / 2,
+            this.visualRow + (this.height - 1) / 2,
+            this.visualLevel
         );
-        grad.addColorStop(0, "#FFFFFF");
-        grad.addColorStop(0.35, this.color);
-        grad.addColorStop(1, this.color);
 
-        ctx.beginPath();
-        ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
-        ctx.fillStyle = grad;
-        ctx.shadowColor = this.color;
-        ctx.shadowBlur = 22;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        // Petit saut pendant le déplacement + respiration au repos
+        const moving = Math.min(1, Math.abs(this.col - this.visualCol) + Math.abs(this.row - this.visualRow));
+        const hop = Math.sin(moving * Math.PI) * cs * 0.16;
+        const squash = moving > 0.02 ? -0.06 : Math.sin(Date.now() / 380) * 0.04;
 
-        ctx.restore();
+        drawCharacter(ctx, {
+            x: center.x,
+            y: center.y,
+            size: cs * 0.44 * this.width,
+            appearance: this.appearance,
+            hop,
+            squash,
+            hurt: Date.now() < this.hurtUntil
+        });
     }
 }

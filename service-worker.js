@@ -2,40 +2,69 @@ importScripts('./version.js');
 
 const CACHE_NAME = 'bpm-battle-' + GAME_VERSION;
 
-// Liste de tous les fichiers de ton jeu
+// Fichiers mis en cache pour le jeu hors ligne (à compléter quand on ajoute un fichier)
 const FILES_TO_CACHE = [
     './',
     './index.html',
-    './style.css',
     './manifest.json',
     './version.js',
-    
-    './js/game.js',
-    
-    // Core
+    './css/style.css',
+    './assets/icon.png',
+
+    // Point d'entrée
+    './js/main.js',
+
+    // Moteur et configuration
     './js/core/config.js',
     './js/core/engine.js',
-    './js/core/attack.js',
-    './js/core/rules.js',
-    './js/core/preset.js',
-    './js/core/renderer.js',
-    
-    // Entities
+    './js/core/profile.js',
+    './js/core/tempo.js',
+
+    // Données (règles, cartes, attaques, cases)
+    './js/data/attacks.js',
+    './js/data/maps.js',
+    './js/data/presets.js',
+    './js/data/tileTypes.js',
+
+    // Logique de jeu
+    './js/gameplay/combat.js',
+    './js/gameplay/rules.js',
+    './js/gameplay/tutorial.js',
+
+    // Entités
     './js/entities/grid.js',
     './js/entities/player.js',
     './js/entities/tile.js',
-    
-    // Systems
-    './js/systems/combat.js',
+
+    // Services (entrées, réseau, audio)
+    './js/systems/audio.js',
     './js/systems/input.js',
     './js/systems/network.js',
-    './js/systems/tutorial.js',
-    './js/systems/audio.js',
-    
-    // UI
-    './js/ui/ui.js',
-    './js/ui/menu.js',
+
+    // Rendu canvas
+    './js/render/background.js',
+    './js/render/camera.js',
+    './js/render/character/accessories.js',
+    './js/render/character/faces.js',
+    './js/render/character/index.js',
+    './js/render/character/shapes.js',
+    './js/render/color.js',
+    './js/render/island/index.js',
+    './js/render/island/tileDecor.js',
+    './js/render/layout.js',
+    './js/render/metronome.js',
+    './js/render/projection.js',
+    './js/render/queue.js',
+    './js/render/renderer.js',
+
+    // Interface
+    './js/ui/appearanceEditor.js',
     './js/ui/lang.js',
+    './js/ui/menu.js',
+    './js/ui/personalization.js',
+    './js/ui/rulesSettings.js',
+    './js/ui/tabs.js',
+    './js/ui/ui.js',
 
     // Librairies externes
     'https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js'
@@ -45,8 +74,9 @@ const FILES_TO_CACHE = [
 self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
+        // cache: 'reload' : on télécharge les fichiers du serveur, jamais une copie périmée du cache HTTP
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(FILES_TO_CACHE);
+            return cache.addAll(FILES_TO_CACHE.map((url) => new Request(url, { cache: 'reload' })));
         })
     );
 });
@@ -67,12 +97,22 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// LECTURE
+// LECTURE : réseau d'abord (toujours la dernière version en ligne), cache en secours (hors ligne)
 self.addEventListener('fetch', (event) => {
-    if (!event.request.url.startsWith('http')) return;
+    const request = event.request;
+    if (request.method !== 'GET' || !request.url.startsWith('http')) return;
+    const sameOrigin = new URL(request.url).origin === self.location.origin;
+
     event.respondWith(
-        caches.match(event.request).then((response) => {
-            return response || fetch(event.request);
-        })
+        // Fichiers du jeu : revalidés auprès du serveur (réponse 304 légère s'ils n'ont pas changé)
+        fetch(request, sameOrigin ? { cache: 'no-cache' } : undefined)
+            .then((response) => {
+                if (sameOrigin && response.ok) {
+                    const copy = response.clone();
+                    event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)));
+                }
+                return response;
+            })
+            .catch(() => caches.match(request, { ignoreSearch: true }))
     );
 });
