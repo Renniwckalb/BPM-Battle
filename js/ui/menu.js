@@ -138,19 +138,32 @@ export function setupMenu(engine) {
                 engine.resetGame();
                 engine.startGame("pvp", "p1");
             },
-            (data) => engine.handleNetworkData(data)
+            (data) => engine.handleNetworkData(data),
+            (err) => {
+                if (err.type === 'peer-unavailable') return;
+                DOM.codeDisplay.hidden = false;
+                DOM.codeDisplay.innerText = getText("host_error");
+            }
         );
     });
 
     // Rejoindre une partie (Client)
+    DOM.inputJoin.addEventListener("input", () => DOM.inputJoin.setCustomValidity(""));
     DOM.btnJoin.addEventListener("click", () => {
-        if (DOM.inputJoin.value) {
+        const code = DOM.inputJoin.value.trim();
+        if (code) {
+            DOM.inputJoin.setCustomValidity("");
             Network.joinGame(
-                DOM.inputJoin.value,
+                code,
                 () => {
                     console.log("Connecté, en attente des paramètres...");
                 },
-                (data) => engine.handleNetworkData(data)
+                (data) => engine.handleNetworkData(data),
+                (err) => {
+                    const key = err.type === 'peer-unavailable' ? "join_error" : "host_error";
+                    DOM.inputJoin.setCustomValidity(getText(key));
+                    DOM.inputJoin.reportValidity();
+                }
             );
         }
     });

@@ -26,6 +26,8 @@ export const translations = {
         btn_host_start: "Générer le code PvP",
         btn_back: "Retour",
         code_display: "Code : ",
+        join_error: "Salle introuvable : vérifie le code et que l'hôte garde la page ouverte.",
+        host_error: "Erreur de connexion au serveur, réessaie.",
 
         // Menu Personnalisation
         btn_perso: "Personnalisation",
@@ -127,6 +129,8 @@ export const translations = {
         btn_host_start: "Generate PvP Code",
         btn_back: "Back",
         code_display: "Code: ",
+        join_error: "Room not found: check the code and that the host keeps the page open.",
+        host_error: "Connection error with the server, please retry.",
         
         // Menu Personnalisation
         btn_perso: "Customization",
@@ -228,6 +232,8 @@ export const translations = {
         btn_host_start: "生成对战房间号",
         btn_back: "返回",
         code_display: "房间号：",
+        join_error: "找不到房间：请检查房间号，并确保房主保持页面打开。",
+        host_error: "服务器连接错误，请重试。",
 
         // Menu Personnalisation
         btn_perso: "个性化",
