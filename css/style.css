@@ -842,6 +842,26 @@ button, input { font-family: inherit; }
     box-shadow: inset 0 0 0 4px var(--cream), 0 6px 0 var(--wood-dark), var(--drop-soft);
 }
 
+/* Message temporaire (js/ui/ui.js : showToast) */
+#toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    max-width: min(90vw, 420px);
+    padding: 10px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text);
+    background: var(--cream-light);
+    border: 2px solid var(--danger);
+    border-radius: 8px;
+    box-shadow: var(--drop-soft);
+}
+#toast[hidden] { display: none; }
+
 #rematch-waiting-message {
     margin: 0 0 16px;
     padding: 8px 16px;
