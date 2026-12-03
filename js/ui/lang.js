@@ -28,6 +28,13 @@ export const translations = {
         code_display: "Code : ",
         join_error: "Salle introuvable : vérifie le code et que l'hôte garde la page ouverte.",
         host_error: "Erreur de connexion au serveur, réessaie.",
+        link_error: "Impossible de relier les deux appareils (réseau trop restrictif).",
+        offline_error: "Pas de connexion Internet.",
+        relay_limit_error: "Limite de relais réseau atteinte ce mois-ci : jouez sur le même Wi-Fi.",
+        lost_closed: "L'adversaire a quitté la partie.",
+        lost_timeout: "Connexion perdue avec l'adversaire.",
+        lost_relay_limit: "Partie interrompue : limite de relais réseau atteinte.",
+        lost_flood: "Partie interrompue : trafic anormal de l'adversaire.",
 
         // Menu Personnalisation
         btn_perso: "Personnalisation",
@@ -131,6 +138,13 @@ export const translations = {
         code_display: "Code: ",
         join_error: "Room not found: check the code and that the host keeps the page open.",
         host_error: "Connection error with the server, please retry.",
+        link_error: "Could not link both devices (network too restrictive).",
+        offline_error: "No Internet connection.",
+        relay_limit_error: "Network relay limit reached this month: play on the same Wi-Fi.",
+        lost_closed: "Your opponent left the game.",
+        lost_timeout: "Connection to your opponent was lost.",
+        lost_relay_limit: "Game stopped: network relay limit reached.",
+        lost_flood: "Game stopped: abnormal traffic from your opponent.",
         
         // Menu Personnalisation
         btn_perso: "Customization",
@@ -234,6 +248,13 @@ export const translations = {
         code_display: "房间号：",
         join_error: "找不到房间：请检查房间号，并确保房主保持页面打开。",
         host_error: "服务器连接错误，请重试。",
+        link_error: "无法连接两台设备（网络限制过严）。",
+        offline_error: "没有网络连接。",
+        relay_limit_error: "本月网络中继额度已用完：请在同一 Wi-Fi 下游戏。",
+        lost_closed: "对手已离开游戏。",
+        lost_timeout: "与对手的连接已断开。",
+        lost_relay_limit: "游戏中断：已达到网络中继额度上限。",
+        lost_flood: "游戏中断：对手流量异常。",
 
         // Menu Personnalisation
         btn_perso: "个性化",

@@ -1,4 +1,4 @@
-import { DOM } from './ui.js';
+import { DOM, showToast } from './ui.js';
 import * as Network from '../systems/network.js';
 import { GameConfig, updateConfig } from '../core/config.js';
 import { setLanguage, getText, flags } from './lang.js';
@@ -111,6 +111,12 @@ export function setupMenu(engine) {
     });
 
     // --- GESTION DU MULTIJOUEUR (PVP) ---
+    // Adversaire déconnecté (fermeture de page, perte de réseau, limite de relais...)
+    Network.onConnectionLost((reason) => {
+        engine.returnToMainMenu("multiplayer");
+        showToast(getText("lost_" + reason.replace("-", "_")));
+    });
+
     // Créer une partie (Host)
     DOM.btnHostStart.addEventListener("click", () => {
         const settings = getSettingsFromUI();
@@ -160,7 +166,12 @@ export function setupMenu(engine) {
                 },
                 (data) => engine.handleNetworkData(data),
                 (err) => {
-                    const key = err.type === 'peer-unavailable' ? "join_error" : "host_error";
+                    const key = {
+                        'peer-unavailable': "join_error",
+                        'connection-timeout': "link_error",
+                        'relay-limit': "relay_limit_error",
+                        'offline': "offline_error"
+                    }[err.type] || "host_error";
                     DOM.inputJoin.setCustomValidity(getText(key));
                     DOM.inputJoin.reportValidity();
                 }
