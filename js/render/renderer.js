@@ -183,7 +183,7 @@ export default class Renderer {
         if (tutorial) this.engine.tutorial.drawHighlight(ctx);
 
         if (GameConfig.MODE_BPM && this.engine.gameMode !== "tutorial") {
-            drawMetronome(ctx, { ...this.getMetronomeCenter(), beat: this.engine.bpmBeat, vertical: this.layoutMode === "side", label: formatBpm(GameConfig.BPM_TEMPO) });
+            drawMetronome(ctx, { ...this.getMetronomeCenter(), beat: this.engine.clock.beat, vertical: this.layoutMode === "side", label: formatBpm(GameConfig.BPM_TEMPO) });
         }
 
         if (GameConfig.BPM_QUEUE_SIZE > 0 && this.engine.gameMode !== "tutorial") {

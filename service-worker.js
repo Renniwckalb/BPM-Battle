@@ -38,8 +38,10 @@ const FILES_TO_CACHE = [
 
     // Services (entrées, réseau, audio)
     './js/systems/audio.js',
+    './js/systems/bpmClock.js',
     './js/systems/input.js',
     './js/systems/network.js',
+    './js/systems/turnSync.js',
 
     // Rendu canvas
     './js/render/background.js',
