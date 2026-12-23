@@ -41,6 +41,8 @@ export default class Grid {
             this.tiles.push(rowTiles);
         }
         this.maxDepth = computeIslandDepths(this);
+        // Première case de l'île : porte le drapeau (cherchée une fois, pas à chaque image)
+        this.flagTile = this.tiles.flat().find(t => t.active);
 
         this.selectedCol = -1;
         this.selectedRow = -1;

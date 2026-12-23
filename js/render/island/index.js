@@ -402,7 +402,6 @@ export function drawIsland(ctx, grid, entities = []) {
     const m = ctx.getTransform();
     // Résolution des calques arrondie par paliers de 0,5 : un zoom animé ne les recrée que 2 ou 3 fois
     const layers = getRowLayers(grid, Math.ceil((Math.hypot(m.a, m.b) || 1) * 2) / 2);
-    const flagTile = grid.tiles.flat().find(t => t.active);
 
     for (let r = 0; r < grid.rows; r++) {
         const layer = layers[r];
@@ -410,7 +409,7 @@ export function drawIsland(ctx, grid, entities = []) {
         grid.tiles[r].forEach(tile => {
             if (!tile.active) return;
             drawTileState(ctx, grid, tile);
-            if (tile === flagTile) drawFlag(ctx, grid, tile);
+            if (tile === grid.flagTile) drawFlag(ctx, grid, tile);
         });
         entities.forEach(e => {
             const row = Math.min(grid.rows - 1, Math.max(0, Math.ceil(e.visualRow - 0.01)));

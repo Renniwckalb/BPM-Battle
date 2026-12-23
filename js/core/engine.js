@@ -34,6 +34,8 @@ export default class GameEngine {
         
         // --- SYNCHRONISATION DÉTERMINISTE ---
         this.currentTick = 0;
+        this.resolvingTick = -1;   // Dernier tour réseau lancé : un tour n'est jamais résolu deux fois
+        this.turnSession = 0;      // Change à chaque réinitialisation : annule la fin des tours en cours
         this.p1BufferedActions = new Map();
         this.p2BufferedActions = new Map();
         
@@ -118,9 +120,7 @@ export default class GameEngine {
         }
         
         // Réinitialisation des Ticks de synchronisation
-        this.currentTick = 0;
-        this.p1BufferedActions.clear();
-        this.p2BufferedActions.clear();
+        this.resetTicks();
 
         if (mode.startsWith("tutorial")) {
             this.tutorial.start(mode);
@@ -133,6 +133,17 @@ export default class GameEngine {
         UI.prepareStartGame(this.myRole);
         this.gameState = "playing";
         this.renderer.resizeCanvas();
+    }
+
+    /**
+     * Remet à zéro la synchronisation des tours et abandonne le tour en cours de résolution
+     */
+    resetTicks() {
+        this.turnSession++;
+        this.currentTick = 0;
+        this.resolvingTick = -1;
+        this.p1BufferedActions.clear();
+        this.p2BufferedActions.clear();
     }
 
     /**
@@ -167,9 +178,9 @@ export default class GameEngine {
         this.queueSlideAnim = 0;
 
         // Variables BPM
-        this.currentTick = 0;
-        this.p1BufferedActions.clear();
-        this.p2BufferedActions.clear();
+        this.resetTicks();
+        this.currentP1Action = null;
+        this.currentP2Action = null;
         
         // Variables de l'interface
         this.setAction(null);
@@ -266,11 +277,7 @@ export default class GameEngine {
             this.resolveTurn(p1Act, p2Act).catch(console.error);
         } else {
             // Tamponner l'action locale
-            if (this.myRole === "p1") {
-                this.p1BufferedActions.set(targetTick, myActionChoice);
-            } else {
-                this.p2BufferedActions.set(targetTick, myActionChoice);
-            }
+            this.localBuffer.set(targetTick, myActionChoice);
             
             // Émettre l'action sur le réseau avec l'index de Tick
             Network.sendData({
@@ -319,19 +326,38 @@ export default class GameEngine {
             this.returnToMainMenu();
         } 
         else if (data.type === "action") {
-            // Enregistrement de l'action distante liée à son tick respectif
-            if (this.myRole === "p1") {
-                this.p2BufferedActions.set(data.tick, data.action);
-            } else {
-                this.p1BufferedActions.set(data.tick, data.action);
-            }
+            this.bufferRemoteAction(data);
             this.checkTickReady(data.tick);
         }
         else if (data.type === "bpm_action") {
-            if (this.myRole === "p1") this.p2BufferedActions.set(data.tick, data.action);
-            if (this.myRole === "p2") this.p1BufferedActions.set(data.tick, data.action);
+            this.bufferRemoteAction(data);
             this.checkBpmReady(data.tick);
         }
+    }
+
+    /** Actions validées par le joueur local, par numéro de tour */
+    get localBuffer() { return this.myRole === "p1" ? this.p1BufferedActions : this.p2BufferedActions; }
+    /** Actions reçues de l'adversaire, par numéro de tour */
+    get remoteBuffer() { return this.myRole === "p1" ? this.p2BufferedActions : this.p1BufferedActions; }
+
+    /**
+     * Enregistre l'action adverse d'un tour. La première reçue fait foi : les doublons et
+     * les tours déjà joués sont ignorés, pour que les deux joueurs résolvent les mêmes actions.
+     * @param {{tick: number, action: Object}} data : Message reçu
+     */
+    bufferRemoteAction({ tick, action }) {
+        if (tick < this.currentTick || this.remoteBuffer.has(tick)) return;
+        this.remoteBuffer.set(tick, action);
+    }
+
+    /**
+     * Indique si un tour réseau peut être résolu : tour courant, pas encore lancé, deux actions connues
+     * @param {number} tick : Numéro du tour
+     * @return {boolean} Vrai si le tour est prêt
+     */
+    isTickReady(tick) {
+        return tick === this.currentTick && tick !== this.resolvingTick
+            && this.p1BufferedActions.has(tick) && this.p2BufferedActions.has(tick);
     }
 
     /**
@@ -339,7 +365,8 @@ export default class GameEngine {
      * @param {number} tick : Numéro du tour à vérifier
      */
     checkTickReady(tick) {
-        if (tick === this.currentTick && this.p1BufferedActions.has(tick) && this.p2BufferedActions.has(tick)) {
+        if (this.isTickReady(tick)) {
+            this.resolvingTick = tick;
             const p1Act = this.p1BufferedActions.get(tick);
             const p2Act = this.p2BufferedActions.get(tick);
             this.resolveTurn(p1Act, p2Act).catch(console.error);
@@ -351,7 +378,8 @@ export default class GameEngine {
      * @param {number} tick : Numéro du tick BPM à vérifier
      */
     checkBpmReady(tick) {
-        if (tick === this.currentTick && this.p1BufferedActions.has(tick) && this.p2BufferedActions.has(tick)) {
+        if (this.isTickReady(tick)) {
+            this.resolvingTick = tick;
             this.resolveBpmTurn();
         }
     }
@@ -419,7 +447,16 @@ export default class GameEngine {
         if (!this.bpmRafId) return;
 
         let elapsed = currentTime - this.lastBpmTime;
-        
+
+        // En ligne, l'adversaire attend notre action : inutile de rejouer toutes les mesures manquées.
+        // On saute des mesures entières (3 temps) pour garder le rythme et jouer au plus un "boom".
+        if (this.isBpmPvp) {
+            const missedBeats = Math.floor(elapsed / GameConfig.BPM_TEMPO);
+            const skipped = Math.floor(Math.max(0, missedBeats - 1) / 3) * 3;
+            this.lastBpmTime += skipped * GameConfig.BPM_TEMPO;
+            elapsed = currentTime - this.lastBpmTime;
+        }
+
         // Execute autant de ticks que nécessaire si l'onglet était inactif
         while (elapsed >= GameConfig.BPM_TEMPO) {
             this.bpmTick();
@@ -441,23 +478,8 @@ export default class GameEngine {
             this.audio.playBoom();
             this.bpmBeat = 0;
             
-            if (this.gameMode === "pvp" && GameConfig.MODE_BPM) {
-                let myAction = (this.myRole === "p1") ? this.currentP1Action : this.currentP2Action;
-                if (!myAction) myAction = { type: "none" };
-
-                if (this.myRole === "p1") {
-                    this.p1BufferedActions.set(this.currentTick, myAction);
-                } else {
-                    this.p2BufferedActions.set(this.currentTick, myAction);
-                }
-
-                Network.sendData({ 
-                    type: "bpm_action", 
-                    tick: this.currentTick, 
-                    action: myAction 
-                });
-
-                this.checkBpmReady(this.currentTick);
+            if (this.isBpmPvp) {
+                this.commitBpmAction();
             } else {
                 if (!this.currentP1Action) this.currentP1Action = { type: "none" };
                 if (!this.currentP2Action) this.currentP2Action = { type: "none" };
@@ -466,19 +488,44 @@ export default class GameEngine {
         }
     }
 
+    /** Vrai pendant une partie en ligne en mode BPM */
+    get isBpmPvp() { return this.gameMode === "pvp" && GameConfig.MODE_BPM; }
+
+    /**
+     * Valide et envoie l'action locale du tour courant (mode BPM en ligne).
+     * Une action envoyée est définitive : tant que l'adversaire n'a pas répondu, les "booms"
+     * suivants n'envoient rien et le choix éventuel du joueur est gardé pour le tour d'après.
+     */
+    commitBpmAction() {
+        const tick = this.currentTick;
+        if (this.localBuffer.has(tick)) return;
+
+        const key = this.myRole === "p1" ? "currentP1Action" : "currentP2Action";
+        const action = this[key] || { type: "none" };
+        this[key] = null;
+
+        this.localBuffer.set(tick, action);
+        Network.sendData({ type: "bpm_action", tick, action });
+        this.checkBpmReady(tick);
+    }
+
     /**
      * Prépare les actions des joueurs et lance la résolution du tour BPM
      */
     resolveBpmTurn() {
-        if (this.gameMode === "ai") {
-            this.currentP2Action = Combat.generateAIPick(this.p1, this.p2);
+        let p1Act, p2Act;
+        if (this.isBpmPvp) {
+            p1Act = this.p1BufferedActions.get(this.currentTick);
+            p2Act = this.p2BufferedActions.get(this.currentTick);
+        } else {
+            if (this.gameMode === "ai") this.currentP2Action = Combat.generateAIPick(this.p1, this.p2);
+            p1Act = this.currentP1Action || { type: "none" };
+            p2Act = this.currentP2Action || { type: "none" };
+            this.currentP1Action = null;
+            this.currentP2Action = null;
         }
-        let p1Act = this.p1BufferedActions.get(this.currentTick) || this.currentP1Action || { type: "none" };
-        let p2Act = this.p2BufferedActions.get(this.currentTick) || this.currentP2Action || { type: "none" };
-        this.currentP1Action = null;
-        this.currentP2Action = null;
 
-        this.processTurnActions(p1Act, p2Act, true);
+        this.processTurnActions(p1Act, p2Act, true).catch(console.error);
     }
 
     /**
@@ -490,18 +537,22 @@ export default class GameEngine {
      */
     async processTurnActions(p1Act, p2Act, isBpm) {
         this.isResolving = true;
+        // Partie quittée ou relancée pendant une pause : la suite du tour est abandonnée
+        const session = this.turnSession;
 
         // Mouvements
-        if (p1Act.type === "mouvement") Combat.executeAction(this.p1, this.p2, this.gridPlayer2, p1Act);
-        if (p2Act.type === "mouvement") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Act);
+        if (p1Act.type === "mouvement") Combat.executeAction(this.p1, p1Act);
+        if (p2Act.type === "mouvement") Combat.executeAction(this.p2, p2Act);
         
         if (!isBpm) await wait(150);
+        if (session !== this.turnSession) return;
 
         // Recharges
-        if (p1Act.type === "recharge") Combat.executeAction(this.p1, this.p2, this.gridPlayer2, p1Act);
-        if (p2Act.type === "recharge") Combat.executeAction(this.p2, this.p1, this.gridPlayer1, p2Act);
+        if (p1Act.type === "recharge") Combat.executeAction(this.p1, p1Act);
+        if (p2Act.type === "recharge") Combat.executeAction(this.p2, p2Act);
         
         if (!isBpm) await wait(150);
+        if (session !== this.turnSession) return;
 
         // Règles spéciales (portée)
         SpecialRules.onTurnEnd(this.p1, p1Act);
@@ -531,14 +582,8 @@ export default class GameEngine {
         Combat.applyBpmAttack(p1IncomingAttack, this.p2, this.gridPlayer2);
         Combat.applyBpmAttack(p2IncomingAttack, this.p1, this.gridPlayer1);
 
-        if (!isBpm) {
-            await wait(300);
-            this.finalizeTurnResolution(p1Act);
-        } else {
-            setTimeout(() => {
-                this.finalizeTurnResolution(p1Act);
-            }, 300);
-        }
+        await wait(300);
+        if (session === this.turnSession) this.finalizeTurnResolution(p1Act);
     }
 
     /**
@@ -561,7 +606,8 @@ export default class GameEngine {
             this.p1BufferedActions.delete(this.currentTick);
             this.p2BufferedActions.delete(this.currentTick);
 
-            this.isResolving = false;
+            // Action choisie en attendant l'adversaire (BPM en ligne) : elle reste verrouillée pour le prochain "boom"
+            this.isResolving = this.isBpmPvp && !!(this.currentP1Action || this.currentP2Action);
             UI.resetActionButtons();
             this.currentTick++;
         }
