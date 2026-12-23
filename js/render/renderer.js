@@ -43,7 +43,9 @@ export default class Renderer {
             safeArea: createSafeAreaProbe()
         };
 
-        window.addEventListener("resize", () => this.resizeCanvas());
+        // Un redimensionnement envoie des dizaines d'événements : on n'en traite qu'un par image, au début de gameLoop
+        this.needsResize = false;
+        window.addEventListener("resize", () => { this.needsResize = true; });
         this.resizeCanvas();
 
         // On replace les îles quand le HUD change de taille (boîte du tutoriel qui apparaît,
@@ -60,6 +62,7 @@ export default class Renderer {
      * Redimensionne le canvas (en tenant compte de la densité de pixels) et recalcule la position des grilles
      */
     resizeCanvas() {
+        this.needsResize = false;
         this.dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.width = window.innerWidth;
         this.height = window.innerHeight;
@@ -160,6 +163,7 @@ export default class Renderer {
      * Boucle principale de rendu appelée à chaque image
      */
     gameLoop() {
+        if (this.needsResize) this.resizeCanvas();
         const ctx = this.ctx;
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         this.sky.draw(ctx);

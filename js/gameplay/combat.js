@@ -29,27 +29,13 @@ export function generateAIPick(p1, p2) {
 }
 
 /**
- * Exécute une action immédiate (mouvement, recharge ou attaque directe)
- * @param {Player} attaquant : Joueur qui réalise l'action
- * @param {Player} defenseur : Joueur adverse
- * @param {Grid} grilleDefenseur : Grille du joueur adverse
+ * Exécute une action immédiate (mouvement ou recharge). Les attaques passent par applyBpmAttack.
+ * @param {Player} player : Joueur qui réalise l'action
  * @param {Object} action : Action à exécuter
  */
-export function executeAction(attaquant, defenseur, grilleDefenseur, action) {
-    if (!action) return;
-    
-    if (action.type === "mouvement") attaquant.moveTo(action.col, action.row);
-    if (action.type === "recharge") attaquant.energy += 1;
-    
-    if (action.type === "attaque_normale") {
-        attaquant.energy -= GameConfig.COST_NORMAL_ATTACK;
-        resolveImpact(action, grilleDefenseur, defenseur);
-    }
-    
-    if (action.type === "attaque_special") {
-        attaquant.energy -= GameConfig.COST_SPECIAL_ATTACK;
-        resolveImpact(action, grilleDefenseur, defenseur);
-    }
+export function executeAction(player, action) {
+    if (action.type === "mouvement") player.moveTo(action.col, action.row);
+    if (action.type === "recharge") player.energy += 1;
 }
 
 /**

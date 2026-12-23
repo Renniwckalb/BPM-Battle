@@ -3,6 +3,7 @@ import { getText } from './lang.js';
 // --- GESTION DE L'INTERFACE UTILISATEUR (HTML/CSS) ---
 // Variable cache
 let lastState = {
+    role: undefined,
     p1Energy: -1,
     p2Energy: -1,
     p1Hp: -1,
@@ -17,6 +18,7 @@ let lastState = {
  */
 export function resetHUDState() {
     lastState = {
+        role: undefined,
         p1Energy: -1,
         p2Energy: -1,
         p1Hp: -1,
@@ -185,12 +187,10 @@ export function updateHUD(myRole, p1, p2, isResolving) {
     }
 
     // Affichage des containers selon le rôle
-    if (myRole === "p2") {
-        DOM.energyP2Container.hidden = false;
-        DOM.energyP1Container.hidden = true;
-    } else {
-        DOM.energyP1Container.hidden = false;
-        DOM.energyP2Container.hidden = true;
+    if (lastState.role !== myRole) {
+        DOM.energyP1Container.hidden = myRole === "p2";
+        DOM.energyP2Container.hidden = myRole !== "p2";
+        lastState.role = myRole;
     }
 
     // Bordure des panneaux de stats à la couleur de chaque joueur

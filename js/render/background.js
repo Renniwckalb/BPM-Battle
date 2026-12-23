@@ -76,7 +76,7 @@ export default class SkyBackground {
             x: rand() * w, y: rand() * h, phase: rand() * Math.PI * 2, size: 2 + rand() * 2
         }));
         this.clouds = Array.from({ length: 5 }, () => ({
-            x: rand() * w, y: h * (0.1 + rand() * 0.85), w: 80 + rand() * 120, speed: 4 + rand() * 8, alpha: 0.12 + rand() * 0.12
+            x: rand() * w, y: h * (0.1 + rand() * 0.85), w: 80 + rand() * 120, speed: 4 + rand() * 8, color: withAlpha(SkyColors.cloud, 0.12 + rand() * 0.12)
         }));
     }
 
@@ -89,10 +89,9 @@ export default class SkyBackground {
         ctx.drawImage(this.canvas, 0, 0, this.width, this.height);
 
         // Nuages qui dérivent lentement
-        const cloud = SkyColors.cloud;
         this.clouds.forEach(c => {
             const x = ((c.x + t / 1000 * c.speed) % (this.width + c.w * 2)) - c.w;
-            ctx.fillStyle = withAlpha(cloud, c.alpha);
+            ctx.fillStyle = c.color;
             ctx.beginPath();
             ctx.ellipse(x, c.y, c.w * 0.5, c.w * 0.14, 0, 0, Math.PI * 2);
             ctx.ellipse(x - c.w * 0.18, c.y - c.w * 0.08, c.w * 0.22, c.w * 0.12, 0, 0, Math.PI * 2);

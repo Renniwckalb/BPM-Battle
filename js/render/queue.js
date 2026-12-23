@@ -38,13 +38,6 @@ export function getQueuePosition(grid, dims, side) {
 }
 
 /**
- * Indique si une mini-case est touchée par l'action
- */
-function isTargeted(grid, act, c, r) {
-    return getAttackCells(act, grid.cols, grid.rows).some(t => t.col === c && t.row === r);
-}
-
-/**
  * Dessine un emplacement de la file
  */
 function drawSlot(ctx, grid, act, x, y, dims, playerColor, showMiniGrid, alpha) {
@@ -62,13 +55,14 @@ function drawSlot(ctx, grid, act, x, y, dims, playerColor, showMiniGrid, alpha) 
     ctx.stroke();
 
     if (showMiniGrid) {
+        // Cases touchées, calculées une seule fois par emplacement
+        const targeted = new Set(getAttackCells(act, grid.cols, grid.rows).map(t => t.row * grid.cols + t.col));
+        const targetColor = act && act.type === "attaque_normale" ? playerColor : ThemeColors.DANGER;
         for (let r = 0; r < grid.rows; r++) {
             for (let c = 0; c < grid.cols; c++) {
                 const tile = grid.tiles[r][c];
                 if (!tile || !tile.active) continue;
-                let color = ThemeColors.SURFACE;
-                if (isTargeted(grid, act, c, r)) color = act.type === "attaque_normale" ? playerColor : ThemeColors.DANGER;
-                ctx.fillStyle = color;
+                ctx.fillStyle = targeted.has(r * grid.cols + c) ? targetColor : ThemeColors.SURFACE;
                 ctx.fillRect(x + c * miniCellSize + 1, y + r * miniCellSize + 1, miniCellSize - 2, miniCellSize - 2);
             }
         }
