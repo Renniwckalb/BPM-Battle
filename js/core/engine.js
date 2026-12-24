@@ -345,17 +345,6 @@ export default class GameEngine {
     }
 
     /**
-     * Déduit l'énergie appropriée en fonction du type d'attaque
-     * @param {Player} player : Joueur qui attaque
-     * @param {Object} attack : Objet représentant l'attaque 
-     */
-    consumeAttackEnergy(player, attack) {
-        if (!attack) return;
-        if (attack.type === "attaque_normale") player.energy -= GameConfig.COST_NORMAL_ATTACK;
-        if (attack.type === "attaque_special") player.energy -= GameConfig.COST_SPECIAL_ATTACK;
-    }
-
-    /**
      * Démarre la boucle temporelle du mode BPM
      */
     startBpmLoop() {
@@ -428,8 +417,8 @@ export default class GameEngine {
         let p1QueuedAttack = p1Act.type.startsWith("attaque") ? p1Act : null;
         let p2QueuedAttack = p2Act.type.startsWith("attaque") ? p2Act : null;
 
-        this.consumeAttackEnergy(this.p1, p1QueuedAttack);
-        this.consumeAttackEnergy(this.p2, p2QueuedAttack);
+        Combat.consumeAttackEnergy(this.p1, p1QueuedAttack);
+        Combat.consumeAttackEnergy(this.p2, p2QueuedAttack);
 
         let p1IncomingAttack = null;
         let p2IncomingAttack = null;

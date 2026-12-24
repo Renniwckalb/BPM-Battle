@@ -4,7 +4,7 @@
 //  - "attack"    : choix de l'attaque spéciale + aperçu de sa zone sur une petite grille
 // Les attaques viennent du registre SpecialAttacks : en ajouter une la fait apparaître ici.
 
-import { DOM } from './ui.js';
+import { DOM } from './dom.js';
 import { getText } from './lang.js';
 import { setupTabs } from './tabs.js';
 import { SpecialAttacks, getAttackCells } from '../data/attacks.js';

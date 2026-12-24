@@ -1,0 +1,113 @@
+/* =========================================================
+   THÈME : Île volante · Ciel nocturne · Bois (palette inspirée de Sprout Lands)
+   Toutes les couleurs sont centralisées ici (lues aussi par le canvas via ThemeColors)
+   ========================================================= */
+:root {
+    /* Palette de base */
+    --cream-light: #F3E5C2;
+    --cream: #E8CFA6;
+    --tan: #DCB98A;
+    --wood-light: #C49A6C;
+    --wood: #AA7959;
+    --wood-dark: #90625D;
+    --plum: #6B4B5B;
+    --plum-dark: #4E3442;
+    --leaf-light: #C0D470;
+    --leaf: #A4C263;
+    --leaf-dark: #7E9A45;
+    --berry-light: #E3A9AC;
+    --berry: #CB878C;
+    --berry-dark: #A35D6B;
+    --butter: #EAE178;
+    --mist: #DCE0D2;
+    --mist-dark: #9DA89A;
+    --danger: #B46C78;
+    --accent: #A4C263;
+    --outline: #6B4B5B;
+
+    /* Fonds et surfaces */
+    --color-bg: #141B3A;
+    --color-bg-deep: #0B1028;
+    --color-bg-glow: #2A3766;
+
+    /* Ciel (canvas : js/render/background.js) */
+    --sky-top: #1E2A52;
+    --sky-bottom: #0E1430;
+    --sky-star: #F3E5C2;
+    --sky-cloud: #3A4A80;
+    --sky-far-island: #26325E;
+
+    /* Île volante (canvas : js/render/island/index.js) */
+    --island-soil: #B9784F;
+    --island-soil-dark: #8A5E4E;
+    --island-rock: #9C7B91;
+    --island-rock-dark: #6E5466;
+    --island-line: rgba(52, 36, 50, 0.55);
+    --surface: #F3E5C2;
+    --surface-strong: #F3E5C2;
+    --surface-border: #C49A6C;
+    --text: #5A3E46;
+    --text-muted: #8C7369;
+    --text-dark: #4E3442;
+
+    /* Entités et Grilles */
+    --color-p1: #8FB34A;
+    --color-p2: #C4707E;
+    --color-grid-p1: #8FB34A;
+    --color-grid-p2: #C4707E;
+    --color-shadow: rgba(10, 12, 32, 0.35);
+    --color-cell-reachable: rgba(243, 229, 194, 0.7);
+    --color-cell-attacked: rgba(180, 108, 120, 0.85);
+    --color-cell-selected: rgba(255, 255, 255, 0.4);
+    --color-highlight: #EAE178;
+
+    /* Types de cases (voir js/data/tileTypes.js) : dessus, clair, sombre, liseré des flancs */
+    --tile-grass-top: #A4C263;  --tile-grass-light: #C0D470;  --tile-grass-dark: #8FB34A;  --tile-grass-lip: #7E9A45;
+    --tile-meadow-top: #B4CF6A; --tile-meadow-light: #CFE08A; --tile-meadow-dark: #9DBB55; --tile-meadow-lip: #7E9A45;
+    --tile-stone-top: #C1C8B9;  --tile-stone-light: #DCE0D2;  --tile-stone-dark: #A9B1A3;  --tile-stone-lip: #818B83;
+    --tile-wood-top: #C49A6C;   --tile-wood-light: #DCB98A;   --tile-wood-dark: #AA7959;   --tile-wood-lip: #795E53;
+
+    /* Formes et typographie */
+    --radius: 10px;
+    --radius-sm: 7px;
+    --border: 3px;
+    --font-display: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+    --drop: 0 4px 0 var(--plum-dark);
+    --drop-soft: 0 10px 24px rgba(6, 8, 24, 0.45);
+}
+
+[hidden] { display: none !important; }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* =========================================================
+   BASE
+   ========================================================= */
+body {
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--color-bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+canvas { display: block; }
+
+button, input { font-family: inherit; }
+
+:focus-visible {
+    outline: 3px solid var(--butter);
+    outline-offset: 3px;
+}
+
+.btn-icon-svg {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    fill: currentColor;
+}
+

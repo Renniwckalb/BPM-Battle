@@ -1,23 +1,13 @@
 import { GameConfig, ThemeColors } from '../core/config.js';
 import SkyBackground from './background.js';
-import { drawQueue, getQueueDimensions, getQueuePosition } from './queue.js';
+import { drawQueue, drawQueueHighlight, getQueueDimensions, getQueuePosition } from './queue.js';
 import { computeLayout, LAYOUT } from './layout.js';
 import { drawMetronome, METRONOME } from './metronome.js';
 import Camera from './camera.js';
 import { formatBpm } from '../core/tempo.js';
-import * as UI from '../ui/ui.js';
-
-/**
- * Crée un élément invisible placé sous l'encoche de l'écran (safe-area) pour en mesurer la hauteur
- * @return {HTMLElement} Sonde (offsetTop = hauteur de l'encoche)
- */
-function createSafeAreaProbe() {
-    const probe = document.createElement("div");
-    probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText = "position:fixed;left:0;top:env(safe-area-inset-top, 0px);width:0;height:0;visibility:hidden;pointer-events:none";
-    document.body.appendChild(probe);
-    return probe;
-}
+import HudSpace from './hudSpace.js';
+import { getCameraFocus, drawHighlight } from './tutorialOverlay.js';
+import { updateHUD } from '../ui/hud.js';
 
 export default class Renderer {
     /**
@@ -35,23 +25,15 @@ export default class Renderer {
         this.layoutMode = "stack";
         this.camera = new Camera();
 
-        // Éléments du HUD HTML autour desquels les îles sont placées
-        this.hud = {
-            bar: document.getElementById("ui-container"),
-            stats: ["stats-p1", "stats-p2"].map(id => document.getElementById(id)).filter(Boolean),
-            tutorialBox: document.getElementById("tutorial-box"),
-            safeArea: createSafeAreaProbe()
-        };
+        this.hud = new HudSpace();
 
         // Un redimensionnement envoie des dizaines d'événements : on n'en traite qu'un par image, au début de gameLoop
         this.needsResize = false;
         window.addEventListener("resize", () => { this.needsResize = true; });
         this.resizeCanvas();
 
-        // On replace les îles quand le HUD change de taille (boîte du tutoriel qui apparaît,
-        // texte plus long, barre d'actions ou panneaux de vie qui changent de format)
-        const observer = new ResizeObserver(() => this.layoutGrids());
-        [this.hud.bar, this.hud.tutorialBox, ...this.hud.stats].forEach(el => el && observer.observe(el));
+        // On replace les îles quand le HUD change de taille
+        this.hud.onResize(() => this.layoutGrids());
 
         // Boucle de rendu
         this.gameLoop = this.gameLoop.bind(this);
@@ -88,35 +70,12 @@ export default class Renderer {
     }
 
     /**
-     * Mesure l'espace occupé par le HUD HTML (en pixels CSS)
-     * @return {{top: number, bottom: number, right: number}} Première et dernière lignes libres, largeur réservée à droite
-     */
-    measureHud() {
-        const { bar, stats, tutorialBox, safeArea } = this.hud;
-        const { MARGIN, SPACING } = LAYOUT;
-        const H = this.height, W = this.width;
-
-        // Haut : encoche de l'écran, ou dessous de la boîte du tutoriel (offsetTop ignore son animation d'entrée)
-        let top = Math.max(MARGIN, safeArea.offsetTop);
-        if (tutorialBox && !tutorialBox.hidden) top = Math.max(top, tutorialBox.offsetTop + tutorialBox.offsetHeight + SPACING);
-
-        // Bas : juste au-dessus de la barre d'actions
-        const bottom = bar && bar.offsetHeight ? bar.offsetTop - SPACING : H - 150;
-
-        // Droite : colonne des panneaux de vie
-        const lefts = stats.filter(el => el.offsetWidth).map(el => el.getBoundingClientRect().left);
-        const right = lefts.length ? Math.max(0, W - Math.min(...lefts) + SPACING - MARGIN) : 0;
-
-        return { top, bottom, right };
-    }
-
-    /**
      * Zone de l'écran non couverte par le HUD (cadrage de la caméra)
      * @return {{left: number, right: number, top: number, bottom: number}} Rectangle libre
      */
     getFreeView() {
         if (!this.freeView) {
-            const hud = this.measureHud();
+            const hud = this.hud.measure(this.width, this.height);
             this.freeView = { left: LAYOUT.MARGIN, right: this.width - LAYOUT.MARGIN - hud.right, top: hud.top, bottom: hud.bottom };
         }
         return this.freeView;
@@ -133,7 +92,7 @@ export default class Renderer {
             mine: mine.getExtentUnits(),
             opponent: opponent.getExtentUnits(),
             cols: Math.max(mine.cols, opponent.cols),
-            hud: this.measureHud(),
+            hud: this.hud.measure(this.width, this.height),
             options: { bpm: GameConfig.MODE_BPM, queueSize: GameConfig.BPM_QUEUE_SIZE }
         });
         this.layoutMode = layout.mode;
@@ -170,7 +129,7 @@ export default class Renderer {
 
         // Caméra : cadrage demandé par le tutoriel, sinon vue normale
         const tutorial = this.engine.gameMode && this.engine.gameMode.startsWith("tutorial");
-        const focus = tutorial && this.engine.gameState === "playing" ? this.engine.tutorial.getCameraFocus() : null;
+        const focus = tutorial && this.engine.gameState === "playing" ? getCameraFocus(this.engine) : null;
         this.camera.update(focus, this.getFreeView(), performance.now());
         this.camera.apply(ctx, this.dpr);
 
@@ -180,7 +139,7 @@ export default class Renderer {
         opponent.draw(ctx, [playerOf(opponent)]);
         mine.draw(ctx, [playerOf(mine)]);
 
-        if (tutorial) this.engine.tutorial.drawHighlight(ctx);
+        if (tutorial) drawHighlight(ctx, this.engine);
 
         if (GameConfig.MODE_BPM && this.engine.gameMode !== "tutorial") {
             drawMetronome(ctx, { ...this.getMetronomeCenter(), beat: this.engine.clock.beat, vertical: this.layoutMode === "side", label: formatBpm(GameConfig.BPM_TEMPO) });
@@ -190,7 +149,7 @@ export default class Renderer {
             this.drawQueues(ctx);
         }
 
-        UI.updateHUD(this.engine.myRole, this.engine.p1, this.engine.p2, this.engine.isResolving);
+        updateHUD(this.engine.myRole, this.engine.p1, this.engine.p2, this.engine.isResolving);
         requestAnimationFrame(this.gameLoop);
     }
 
@@ -219,28 +178,6 @@ export default class Renderer {
         drawQueue(ctx, engine.gridPlayer2, engine.p1ActionQueue, {
             ...common, playerColor: engine.p1.color, direction: engine.myRole === "p2" ? "down" : "up"
         });
-        if (window.highlightBpmQueue) this.drawQueueHighlight(ctx, engine.gridPlayer2);
-    }
-
-    /**
-     * Cadre pointillé animé autour d'une file d'attente (tutoriel BPM)
-     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
-     * @param {Grid} grid : Grille dont la file est mise en évidence
-     */
-    drawQueueHighlight(ctx, grid) {
-        const size = GameConfig.BPM_QUEUE_SIZE;
-        const dims = getQueueDimensions(grid, this.height, size);
-        const pos = getQueuePosition(grid, dims, "left");
-        const totalHeight = (size - 1) * dims.slotHeight + dims.boxHeight;
-        ctx.save();
-        ctx.strokeStyle = ThemeColors.HIGHLIGHT;
-        ctx.lineWidth = 3;
-        ctx.setLineDash([10, 6]);
-        ctx.lineDashOffset = -(Date.now() / 60);
-        ctx.globalAlpha = 0.5 + Math.abs(Math.sin(Date.now() / 250)) * 0.5;
-        ctx.beginPath();
-        ctx.roundRect(pos.x - 10, pos.y - 10, dims.boxWidth + 20, totalHeight + 20, 8);
-        ctx.stroke();
-        ctx.restore();
+        if (window.highlightBpmQueue) drawQueueHighlight(ctx, engine.gridPlayer2, common);
     }
 }

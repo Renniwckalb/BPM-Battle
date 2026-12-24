@@ -1,7 +1,7 @@
 // --- RÈGLES DE LA PARTIE (menu de création de partie) ---
 // Préréglages (GamePresets) ou règles personnalisées saisies dans le formulaire.
 
-import { DOM } from './ui.js';
+import { DOM } from './dom.js';
 import { GamePresets } from '../data/presets.js';
 import { TEMPO, msToBpm, bpmToMs, roundBpm } from '../core/tempo.js';
 

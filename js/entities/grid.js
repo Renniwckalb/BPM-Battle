@@ -2,7 +2,8 @@ import Tile from './tile.js';
 import { SpecialRules } from '../gameplay/rules.js';
 import { parseCell } from '../data/tileTypes.js';
 import { VIEW, projectPoint } from '../render/projection.js';
-import { drawIsland, computeIslandDepths, ISLAND } from '../render/island/index.js';
+import { drawIsland } from '../render/island/index.js';
+import { computeIslandDepths, ISLAND } from '../render/island/geometry.js';
 
 export default class Grid {
     /**

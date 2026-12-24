@@ -1,5 +1,5 @@
 // --- MISE EN PAGE DES DEUX ÎLES À L'ÉCRAN ---
-// Calcul pur (sans accès au DOM) : le Renderer mesure le HUD (voir measureHud) et transmet
+// Calcul pur (sans accès au DOM) : le Renderer mesure le HUD (voir hudSpace.js) et transmet
 // l'espace libre. Deux dispositions :
 //  - "stack" : adversaire en haut, joueur en bas (téléphone en portrait)
 //  - "side"  : joueur à gauche, adversaire à droite (tout écran en paysage, quelle que soit la taille de la carte)

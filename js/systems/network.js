@@ -1,92 +1,17 @@
 // --- GESTION DU RÉSEAU (PeerJS) ---
+// Création des salles, connexion et envoi des messages.
+// Voir relay.js (serveurs STUN/TURN, quotas) et connectionMonitor.js (déconnexions, flood).
+
+import ConnectionMonitor from './connectionMonitor.js';
+import { getIceServers, relayBudgetExceeded } from './relay.js';
+
 let peer = null;
 let conn = null;
-
-// --- SERVEURS ICE (STUN / TURN) ---
-// STUN suffit quand les deux joueurs sont sur le même réseau ou derrière des box
-// "permissives". Entre deux réseaux différents (4G, NAT strict, Wi-Fi public...)
-// la connexion directe échoue : le serveur TURN (Metered) relaie alors les données.
-// WebRTC privilégie toujours la liaison directe : le relais n'est utilisé qu'en dernier recours.
-//
-// La clé est publique (site statique) : le quota ci-dessous limite la consommation
-// de chaque appareil, la limite globale se règle dans le tableau de bord Metered.
-const TURN_CREDENTIALS_URL = "https://renniwkcalb.metered.live/api/v1/turn/credentials?apiKey=58f439ed22ab95e7b0c965e3ca40131b23da";
-
-const STUN_SERVERS = [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-    { urls: 'stun:stun2.l.google.com:19302' }
-];
 
 // Délai max pour établir la liaison avec l'hôte (le relais TURN peut prendre quelques secondes)
 const CONNECT_TIMEOUT_MS = 20000;
 
-// --- DÉTECTION DES DÉCONNEXIONS ---
-// Un appareil qui perd le réseau ne ferme pas proprement la liaison : sans battement
-// de cœur, l'autre joueur attendrait ~30 s avant de s'en rendre compte.
-const HEARTBEAT_INTERVAL_MS = 2000;
-const HEARTBEAT_TIMEOUT_MS = 10000;
-
-// --- LIMITES DE CONSOMMATION DU RELAIS TURN ---
-// Une partie normale échange quelques Ko : ces plafonds ne gênent jamais un vrai joueur
-// mais empêchent un client modifié ou bogué de vider le quota mensuel Metered (20 Go).
-const RELAY_MONTHLY_BUDGET = 50 * 1024 * 1024;   // par appareil et par mois
-const RELAY_SESSION_BUDGET = 5 * 1024 * 1024;    // par partie relayée
 const MAX_MESSAGE_SIZE = 16 * 1024;              // taille max d'un message (octets JSON)
-const MAX_MESSAGES_PER_SECOND = 30;              // au-delà : liaison coupée (flood)
-const STATS_INTERVAL_MS = 5000;
-const RELAY_USAGE_KEY = 'bpm-relay-usage';
-
-let iceServersPromise = null;
-
-/**
- * Consommation TURN de l'appareil pour le mois en cours (localStorage)
- * @return {{month: string, bytes: number}}
- */
-function readRelayUsage() {
-    const month = new Date().toISOString().slice(0, 7);
-    try {
-        const saved = JSON.parse(localStorage.getItem(RELAY_USAGE_KEY));
-        if (saved && saved.month === month) return saved;
-    } catch (e) { /* stockage indisponible ou corrompu */ }
-    return { month, bytes: 0 };
-}
-
-function addRelayUsage(bytes) {
-    if (bytes <= 0) return;
-    const usage = readRelayUsage();
-    usage.bytes += bytes;
-    try { localStorage.setItem(RELAY_USAGE_KEY, JSON.stringify(usage)); } catch (e) { /* ignoré */ }
-}
-
-function relayBudgetExceeded() {
-    return readRelayUsage().bytes >= RELAY_MONTHLY_BUDGET;
-}
-
-/**
- * Récupère (une seule fois) la liste des serveurs ICE, TURN compris si le quota le permet
- * @return {Promise<Array>} Tableau iceServers pour RTCPeerConnection
- */
-function getIceServers() {
-    if (!TURN_CREDENTIALS_URL || relayBudgetExceeded()) {
-        if (TURN_CREDENTIALS_URL) console.warn("Quota relais TURN de l'appareil atteint ce mois-ci : STUN seul.");
-        return Promise.resolve(STUN_SERVERS);
-    }
-    if (!iceServersPromise) {
-        iceServersPromise = (async () => {
-            try {
-                const res = await fetch(TURN_CREDENTIALS_URL, { cache: 'no-store' });
-                const turn = await res.json();
-                if (Array.isArray(turn) && turn.length) return [...STUN_SERVERS, ...turn];
-            } catch (e) {
-                console.warn("Serveurs TURN indisponibles, STUN seul :", e);
-            }
-            iceServersPromise = null; // on retentera à la prochaine salle
-            return STUN_SERVERS;
-        })();
-    }
-    return iceServersPromise;
-}
 
 // Incrémenté à chaque nouvelle salle / fermeture : invalide les créations en cours
 let session = 0;
@@ -136,112 +61,30 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 
-// --- SURVEILLANCE D'UNE LIAISON OUVERTE ---
+// Surveillance de la liaison ouverte (null tant qu'aucune partie n'est connectée)
 let monitor = null;
 
 /**
- * Coupe la liaison active et prévient le jeu (une seule fois par liaison)
- * @param {Object} c : DataConnection concernée
- * @param {string} reason : Raison transmise au callback
- */
-function loseConnection(c, reason) {
-    if (conn !== c) return; // déjà fermée volontairement ou remplacée
-    console.warn("Liaison avec l'adversaire perdue :", reason);
-    stopMonitor();
-    conn = null;
-    c.close();
-    if (connectionLostHandler) connectionLostHandler(reason);
-}
-
-/**
- * Lance le battement de cœur, le contrôle anti-flood et le suivi de consommation TURN
+ * Surveille une liaison qui vient de s'ouvrir et prévient le jeu si elle est perdue
  * @param {Object} c : DataConnection ouverte
- * @param {Function} onDataReceived : Callback du jeu pour les messages utiles
+ * @param {Function} onData : Callback du jeu pour les messages utiles
  */
-function startMonitor(c, onDataReceived) {
+function startMonitor(c, onData) {
     stopMonitor();
-    const m = {
-        lastSeen: Date.now(),
-        windowStart: Date.now(),
-        windowCount: 0,
-        relayed: false,
-        lastBytes: 0,
-        sessionRelayBytes: 0,
-        timers: []
-    };
-    monitor = m;
-
-    c.on('data', (data) => {
-        m.lastSeen = Date.now();
-
-        // Anti-flood : trop de messages par seconde = client anormal
-        const now = Date.now();
-        if (now - m.windowStart >= 1000) { m.windowStart = now; m.windowCount = 0; }
-        if (++m.windowCount > MAX_MESSAGES_PER_SECOND) { loseConnection(c, 'flood'); return; }
-
-        if (!data || typeof data !== 'object') return;
-        if (data.type === 'ping') return;
-        onDataReceived(data);
+    monitor = new ConnectionMonitor(c, {
+        onData,
+        onLost: (reason) => {
+            console.warn("Liaison avec l'adversaire perdue :", reason);
+            monitor = null;
+            conn = null;
+            c.close();
+            if (connectionLostHandler) connectionLostHandler(reason);
+        }
     });
-
-    c.on('close', () => loseConnection(c, 'closed'));
-    c.on('error', (err) => {
-        console.error("Erreur liaison PeerJS :", err);
-        loseConnection(c, 'closed');
-    });
-
-    // Battement de cœur
-    m.timers.push(setInterval(() => {
-        if (conn !== c) return;
-        if (Date.now() - m.lastSeen > HEARTBEAT_TIMEOUT_MS) { loseConnection(c, 'timeout'); return; }
-        try { c.send({ type: 'ping' }); } catch (e) { /* géré par le timeout */ }
-    }, HEARTBEAT_INTERVAL_MS));
-
-    // Suivi des octets passant par le relais TURN
-    m.timers.push(setInterval(() => updateRelayStats(c, m), STATS_INTERVAL_MS));
-}
-
-/**
- * Mesure les octets échangés via TURN depuis le dernier relevé et applique les plafonds
- */
-async function updateRelayStats(c, m) {
-    const pc = c.peerConnection;
-    if (!pc || conn !== c) return;
-    let stats;
-    try { stats = await pc.getStats(); } catch (e) { return; }
-
-    let pair = null;
-    stats.forEach((s) => {
-        if (s.type === 'transport' && s.selectedCandidatePairId) pair = stats.get(s.selectedCandidatePairId);
-    });
-    if (!pair) {
-        stats.forEach((s) => {
-            if (s.type === 'candidate-pair' && s.state === 'succeeded' && (s.nominated || s.selected)) pair = s;
-        });
-    }
-    if (!pair) return;
-
-    const local = stats.get(pair.localCandidateId);
-    const remote = stats.get(pair.remoteCandidateId);
-    const relayed = (local && local.candidateType === 'relay') || (remote && remote.candidateType === 'relay');
-    const total = (pair.bytesSent || 0) + (pair.bytesReceived || 0);
-    const delta = Math.max(0, total - m.lastBytes);
-    m.lastBytes = total;
-
-    if (relayed && !m.relayed) console.info("Liaison relayée par le serveur TURN.");
-    m.relayed = relayed;
-    if (!relayed) return;
-
-    m.sessionRelayBytes += delta;
-    addRelayUsage(delta);
-    if (m.sessionRelayBytes > RELAY_SESSION_BUDGET || relayBudgetExceeded()) {
-        loseConnection(c, 'relay-limit');
-    }
 }
 
 function stopMonitor() {
-    if (!monitor) return;
-    monitor.timers.forEach(clearInterval);
+    if (monitor) monitor.stop();
     monitor = null;
 }
 
@@ -371,12 +214,4 @@ export function closeNetwork() {
     if (c) c.close();
     if (peer) peer.destroy();
     peer = null;
-}
-
-/**
- * Vérifie si une connexion pair-à-pair est active
- * @return {boolean} Vrai si connecté à un pair
- */
-export function isConnected() {
-    return conn !== null;
 }

@@ -1,0 +1,34 @@
+// --- MENU DES LANGUES ---
+
+import { DOM } from './dom.js';
+import { setLanguage, getText, flags } from './lang.js';
+
+/**
+ * Initialise le bouton et la liste des langues
+ */
+export function setupLangMenu() {
+    // Ouvrir/Fermer la liste des langues
+    DOM.btnLang.addEventListener("click", () => {
+        DOM.langMenu.hidden = !DOM.langMenu.hidden;
+    });
+
+    // Choisir une langue dans la liste
+    DOM.langOptions.forEach(btn => {
+        btn.addEventListener("click", (e) => {
+            const selectedLang = e.target.getAttribute("data-lang");
+            setLanguage(selectedLang);
+            DOM.btnLang.innerText = flags[selectedLang];
+            DOM.langMenu.hidden = true;
+            if (!DOM.codeDisplay.hidden && DOM.codeDisplay.dataset.code) {
+                DOM.codeDisplay.innerText = getText("code_display") + DOM.codeDisplay.dataset.code;
+            }
+        });
+    });
+
+    // Fermer le menu langue au clic extérieur
+    document.addEventListener("click", (e) => {
+        if (!e.target.closest("#lang-container")) {
+            if (DOM.langMenu) DOM.langMenu.hidden = true;
+        }
+    });
+}

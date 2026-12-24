@@ -1,0 +1,204 @@
+/* =========================================================
+   PAYSAGE (PC, tablette, téléphone couché) : menus en deux colonnes
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 640px) {
+    /* Personnalisation : aperçu à gauche, choix à droite (seuls les choix défilent) */
+    #menu-personalization { width: min(100%, 860px); }
+    .perso-panel {
+        flex: 1 1 auto;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 20px;
+        overflow: hidden;
+    }
+    .perso-preview {
+        flex: 0 0 38%;
+        padding: 12px;
+        background: var(--cream);
+        border: 2px solid var(--tan);
+        border-radius: 12px;
+        box-shadow: inset 0 -4px 0 var(--tan);
+    }
+    .perso-choices {
+        flex: 1 1 0;
+        min-width: 0;
+        align-self: center;
+        max-height: 100%;
+        overflow-y: auto;
+    }
+    .perso-panel { min-height: min(260px, 42vh); }
+    /* L'aperçu (carré) suit la hauteur du panneau sans déborder */
+    .player-avatar-preview,
+    .grid-preview-3x3 {
+        height: min(100%, 240px);
+        width: auto;
+        max-width: 100%;
+        aspect-ratio: 1;
+        margin: 0;
+    }
+    .look-row-title { flex-basis: 90px; }
+    .perso-attack-types { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; }
+    .perso-attack-types .btn-menu { flex: 0 0 auto; }
+
+    /* Création de partie : règles à gauche (défilantes), boutons à droite */
+    #menu-settings {
+        flex-direction: row;
+        align-items: stretch;
+        gap: 22px;
+        width: min(100%, 820px);
+    }
+    #menu-settings .settings-buttons-area {
+        flex: 0 0 min(280px, 36%);
+        justify-content: center;
+    }
+    /* Règles centrées verticalement face aux boutons ("safe" : pas de rognage quand la liste défile) */
+    #menu-settings .settings-scroll-area {
+        display: flex;
+        flex-direction: column;
+        justify-content: safe center;
+    }
+    #menu-settings .settings-scroll-area > * { flex-shrink: 0; }
+    /* Code de partie affiché : les règles sont masquées, le panneau se resserre autour du code centré */
+    #menu-settings:has(#rules-container[hidden]) { width: min(100%, 420px); }
+    #menu-settings:has(#rules-container[hidden]) .settings-buttons-area { flex: 1 1 auto; }
+
+    /* Personnalisation : les choix occupent la colonne au lieu de laisser un vide à droite */
+    .appearance-editor { width: fit-content; max-width: 100%; margin-inline: auto; }
+    .look-chip { width: clamp(34px, 3.6vw, 52px); height: clamp(34px, 3.6vw, 52px); }
+    .look-swatch { width: clamp(26px, 2.8vw, 40px); height: clamp(26px, 2.8vw, 40px); }
+}
+
+/* Paysage peu haut (téléphone couché, portable) : dans les sous-menus, le grand titre laisse la hauteur au panneau */
+@media (orientation: landscape) and (max-height: 760px) {
+    #main-menu:has(#menu-base[hidden]) .game-title { display: none; }
+    #menu-personalization, #menu-settings { max-height: calc(100dvh - 24px); }
+}
+
+/* =========================================================
+   MENU DES LANGUES
+   ========================================================= */
+#lang-container {
+    position: fixed;
+    bottom: clamp(12px, 3vw, 20px);
+    right: clamp(12px, 3vw, 20px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    z-index: 1000;
+}
+
+#btn-lang.lang-toggle {
+    width: clamp(50px, 12vw, 60px);
+    height: clamp(50px, 12vw, 60px);
+    padding: 0 0 4px;
+    margin: 0;
+    font-size: clamp(22px, 6vw, 28px);
+    background: var(--cream);
+    border: var(--border) solid var(--plum);
+    border-radius: 12px;
+    box-shadow: inset 0 3px 0 var(--cream-light), inset 0 -5px 0 var(--wood-light), var(--drop);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.08s;
+}
+#btn-lang.lang-toggle:active { transform: translateY(3px); }
+
+#lang-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 3px var(--cream), 0 5px 0 var(--wood-dark), var(--drop-soft);
+    animation: panelIn 0.2s ease-out;
+}
+
+#lang-menu .lang-option {
+    padding: 9px 16px;
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--text);
+    background: transparent;
+    border: 2px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#lang-menu .lang-option:hover {
+    background: var(--cream);
+    border-color: var(--tan);
+}
+
+#version-text {
+    position: fixed;
+    bottom: 12px;
+    left: 14px;
+    padding: 3px 9px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--cream-light);
+    background: rgba(107, 75, 91, 0.55);
+    border-radius: 6px;
+}
+
+/* =========================================================
+   ÉCRAN DE FIN
+   ========================================================= */
+#end-screen {
+    background-color: rgba(126, 154, 69, 0.72);
+    background-image: none;
+}
+
+#end-screen h1 { animation: titlePop 0.5s cubic-bezier(.2, 1.4, .4, 1); }
+
+.end-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(100%, 340px);
+    padding: 20px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 4px var(--cream), 0 6px 0 var(--wood-dark), var(--drop-soft);
+}
+
+/* Message temporaire (js/ui/toast.js) */
+#toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    max-width: min(90vw, 420px);
+    padding: 10px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text);
+    background: var(--cream-light);
+    border: 2px solid var(--danger);
+    border-radius: 8px;
+    box-shadow: var(--drop-soft);
+}
+#toast[hidden] { display: none; }
+
+#rematch-waiting-message {
+    margin: 0 0 16px;
+    padding: 8px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--cream-light);
+    border: 2px solid var(--plum);
+    border-radius: 8px;
+    animation: blink 1.4s ease-in-out infinite;
+}
+
