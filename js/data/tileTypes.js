@@ -6,7 +6,7 @@ import { ThemeColors } from '../core/config.js';
  *  - walkable : si la case est praticable
  *  - decor    : motif dessiné sur la face supérieure (voir js/render/island/tileDecor.js)
  *  - fallback : couleurs [dessus, clair, sombre, liseré] utilisées si le CSS ne les définit pas
- *               (variables --tile-<id>-top / -light / -dark / -lip dans css/style.css)
+ *               (variables --tile-<id>-top / -light / -dark / -lip dans css/base.css)
  * Pour ajouter un type : une entrée ici (+ éventuellement ses variables CSS et un décor).
  */
 export const TileTypes = {

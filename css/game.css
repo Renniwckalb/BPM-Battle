@@ -1,0 +1,283 @@
+/* =========================================================
+   INTERFACE DE COMBAT (HUD)
+   ========================================================= */
+/* Icônes SVG du HUD (symboles dans index.html) : trait et remplissage hérités par <use> */
+.icon {
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--plum);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* --- Barre d'actions (planche en bois + 4 boutons) --- */
+.action-bar {
+    position: absolute;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(100% - 16px, 560px);
+    z-index: 10;
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 8px;
+    background: #AA7959;
+    border: 3px solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 3px 0 #C49A6C, inset 0 -4px 0 var(--wood-dark), 0 5px 0 rgba(20, 24, 52, 0.45);
+}
+
+.btn-action {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 7px 4px 9px;
+    font: inherit;
+    color: var(--plum);
+    background: #F3E5C2;
+    border: 2px solid var(--plum);
+    border-radius: 10px;
+    box-shadow: inset 0 -4px 0 #DCB98A, 0 3px 0 var(--plum);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, background-color 0.1s, box-shadow 0.1s;
+}
+.btn-action:hover { background: #FFF3D6; }
+.btn-action:active,
+.btn-action.actif {
+    transform: translateY(2px);
+    box-shadow: inset 0 -2px 0 #DCB98A, 0 1px 0 var(--plum);
+}
+.btn-action.actif {
+    background: #C0D470;
+    box-shadow: inset 0 -3px 0 #7E9A45, 0 1px 0 var(--plum);
+}
+.btn-action.disabled {
+    color: #8C7F86;
+    background: #CFC6B4;
+    box-shadow: inset 0 -4px 0 #B5AC9A, 0 3px 0 var(--plum);
+    pointer-events: none;
+}
+.btn-action.disabled .action-icon { opacity: 0.45; }
+.btn-action:focus-visible { outline: 3px solid var(--color-highlight, #EAE178); outline-offset: 2px; }
+.btn-action.btn-tutorial-highlight {
+    background: #FFF6C9;
+    border-color: #EAE178;
+    animation: hud-glow 1.4s ease-in-out infinite;
+}
+
+.action-icon {
+    width: clamp(18px, 5.4vw, 26px);
+    height: clamp(18px, 5.4vw, 26px);
+    filter: drop-shadow(0 2px 0 rgba(107, 75, 91, 0.35));
+}
+.action-icon-footprints { stroke: #7E9A45; }
+.action-icon-zap        { stroke: #C9A227; }
+.action-icon-sword      { stroke: #A35D6B; }
+.action-icon-sparkles   { stroke: #8A6AA8; }
+.btn-action.disabled .action-icon { stroke: currentColor; }
+
+.action-label {
+    width: 100%;
+    font-size: clamp(10px, 2.7vw, 15px);
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- Panneaux de stats (cœurs + énergie), bordure à la couleur du joueur --- */
+.stats-container {
+    position: absolute;
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 4px;
+    font-weight: 700;
+    color: var(--plum);
+    background: #F3E5C2;
+    border: 3px solid var(--player-color, #8FB34A);
+    border-radius: 999px;
+    box-shadow: inset 0 -3px 0 #DCB98A, 0 4px 0 rgba(20, 24, 52, 0.45);
+    pointer-events: none;
+}
+.opponent-stats { top: max(12px, env(safe-area-inset-top)); transition: top 0.25s ease-out; }
+/* Pendant le tutoriel, la boîte de texte occupe le haut de l'écran : le panneau adverse passe dessous */
+body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(12px, env(safe-area-inset-top)) + 130px); }
+.player-stats { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); }
+
+.stat-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 4px;
+    border-radius: 10px;
+}
+.stat-energy {
+    gap: 2px;
+    padding: 6px 4px 3px;
+    border-top: 2px dashed #C49A6C;
+    border-radius: 0 0 10px 10px;
+}
+.stat-group.highlight-ui { animation: hud-glow-soft 1.4s ease-in-out infinite; }
+
+.icon-heart { width: clamp(18px, 5vw, 24px); height: clamp(18px, 5vw, 24px); fill: #CB878C; }
+.icon-heart { transition: fill 0.2s, opacity 0.2s; }
+.icon-heart.lost { fill: none; opacity: 0.4; }
+.icon-energy { width: clamp(16px, 4.6vw, 22px); height: clamp(16px, 4.6vw, 22px); fill: #EAE178; }
+.stat-extra {
+    margin-top: 2px;
+    font-size: clamp(13px, 3.6vw, 17px);
+    line-height: 1;
+    color: #A35D6B;
+}
+.stat-energy-value {
+    min-width: 1ch;
+    font-size: clamp(16px, 4.4vw, 21px);
+    line-height: 1;
+}
+
+/* --- Action sélectionnée (body[data-action], voir js/ui/hud.js : setActionMode) --- */
+body[data-action="mouvement"] #gameCanvas { cursor: pointer; }
+body[data-action^="attaque"] #gameCanvas { cursor: crosshair; }
+body[data-action="recharge"] #gameCanvas { cursor: pointer; }
+/* Recharge : léger halo qui respire sur les bords de l'écran = « touchez n'importe où » */
+body[data-action="recharge"]::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 3px rgba(234, 225, 120, 0.5), inset 0 0 70px rgba(234, 225, 120, 0.3);
+    animation: tap-anywhere 1.6s ease-in-out infinite;
+}
+@keyframes tap-anywhere { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+
+/* Perte d'un cœur : petit rebond du panneau */
+.stats-container.hit { animation: hud-hit 0.35s ease-out; }
+
+@keyframes hud-glow {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(234, 225, 120, 0); }
+    50% { box-shadow: 0 0 18px 2px rgba(234, 225, 120, 0.9); }
+}
+@keyframes hud-glow-soft {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(234, 225, 120, 0); background-color: transparent; }
+    50% { box-shadow: 0 0 16px 2px rgba(234, 225, 120, 0.9); background-color: rgba(234, 225, 120, 0.2); }
+}
+@keyframes hud-hit {
+    0%, 100% { transform: none; }
+    30% { transform: translateX(-5px) rotate(-2deg); }
+    65% { transform: translateX(4px) rotate(1.5deg); }
+}
+
+/* =========================================================
+   TUTORIEL
+   ========================================================= */
+.tutorial-box {
+    position: absolute;
+    top: max(8px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92%, 480px);
+    padding: 14px 20px 16px;
+    font-size: clamp(16px, 4.2vw, 19px);
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--text);
+    background: #FFF8E6;
+    border: var(--border) solid var(--plum);
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 3px var(--cream), 0 5px 0 var(--wood-dark), var(--drop-soft);
+    z-index: 300;
+    pointer-events: none;
+    animation: panelIn 0.25s ease-out;
+}
+.tutorial-box p { margin: 0; }
+
+/* =========================================================
+   ANIMATIONS
+   ========================================================= */
+@keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes panelSlideIn { from { opacity: 0; top: 10px; } to { opacity: 1; top: 0; } }
+@keyframes titlePop { from { opacity: 0; transform: scale(0.8) rotate(-3deg); } to { opacity: 1; transform: none; } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-4px) scaleY(1.04); } }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}
+
+/* =========================================================
+   ORIENTATION
+   ========================================================= */
+.icon-portrait-only { display: none !important; }
+.text-landscape-only { display: flex; flex: 1; align-items: center; justify-content: center; }
+.icon-portrait { display: none; }
+
+@media (orientation: portrait) {
+    .icon-portrait-only { display: flex !important; }
+    .text-landscape-only { display: none !important; }
+
+    #btn-back-menu,
+    #btn-back-tut,
+    #btn-back-multiplayer,
+    #btn-back-perso-portrait {
+        position: fixed !important;
+        top: max(16px, env(safe-area-inset-top)) !important;
+        left: 16px !important;
+        width: clamp(48px, 11vw, 58px) !important;
+        height: clamp(48px, 11vw, 58px) !important;
+        padding: 0 0 4px !important;
+        margin: 0 !important;
+        border-radius: 12px !important;
+        z-index: 200 !important;
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+    }
+
+    #btn-back-menu .icon-portrait,
+    #btn-back-tut .icon-portrait,
+    #btn-back-multiplayer .icon-portrait,
+    #btn-back-perso-portrait .icon-portrait {
+        width: 55% !important;
+        height: 55% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        flex-shrink: 0 !important;
+    }
+}
+
+/* Petits écrans en paysage : on compacte */
+@media (orientation: landscape) and (max-height: 500px) {
+    /* HUD : panneaux de vie en ligne (une colonne de cœurs ne tient pas en hauteur) */
+    .stats-container { flex-direction: row; padding: 3px 8px; }
+    .stat-group { flex-direction: row; }
+    .stat-energy { padding: 3px 6px 3px 8px; border-top: 0; border-left: 2px dashed #C49A6C; border-radius: 0 10px 10px 0; }
+    .stat-extra { margin: 0 0 0 2px; }
+    .player-stats { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 78px); }
+    body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(8px, env(safe-area-inset-top)) + 78px); }
+    .action-bar { bottom: max(8px, env(safe-area-inset-bottom)); padding: 6px; gap: 6px; }
+    .btn-action { padding: 5px 4px 7px; }
+    /* Boîte du tutoriel plus large et plus basse : moins de lignes */
+    .tutorial-box { width: min(72%, 640px); padding: 8px 14px 10px; font-size: 15px; }
+    .screen-overlay h1 { font-size: clamp(26px, 6vh, 40px); margin-bottom: 12px; }
+    .menu-actions { gap: 8px; padding: 14px 18px; }
+    .btn-menu { padding: 8px 16px 11px; }
+}

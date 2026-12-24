@@ -115,3 +115,25 @@ export function drawQueue(ctx, grid, queue, { queueSize, playerColor, side = "le
         drawSlot(ctx, grid, queue[i], pos.x, y, dims, playerColor, showMiniGrid, alpha);
     }
 }
+
+/**
+ * Cadre pointillé animé autour d'une file d'attente (tutoriel BPM)
+ * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+ * @param {Grid} grid : Grille dont la file est mise en évidence
+ * @param {Object} options : { queueSize, viewHeight }
+ */
+export function drawQueueHighlight(ctx, grid, { queueSize, viewHeight }) {
+    const dims = getQueueDimensions(grid, viewHeight, queueSize);
+    const pos = getQueuePosition(grid, dims, "left");
+    const totalHeight = (queueSize - 1) * dims.slotHeight + dims.boxHeight;
+    ctx.save();
+    ctx.strokeStyle = ThemeColors.HIGHLIGHT;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 6]);
+    ctx.lineDashOffset = -(Date.now() / 60);
+    ctx.globalAlpha = 0.5 + Math.abs(Math.sin(Date.now() / 250)) * 0.5;
+    ctx.beginPath();
+    ctx.roundRect(pos.x - 10, pos.y - 10, dims.boxWidth + 20, totalHeight + 20, 8);
+    ctx.stroke();
+    ctx.restore();
+}

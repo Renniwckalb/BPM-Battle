@@ -8,7 +8,11 @@ const FILES_TO_CACHE = [
     './index.html',
     './manifest.json',
     './version.js',
-    './css/style.css',
+    './css/base.css',
+    './css/menus.css',
+    './css/personalization.css',
+    './css/screens.css',
+    './css/game.css',
     './assets/icon.png',
 
     // Point d'entrée
@@ -22,6 +26,9 @@ const FILES_TO_CACHE = [
 
     // Données (règles, cartes, attaques, cases)
     './js/data/attacks.js',
+    './js/data/lang/en.js',
+    './js/data/lang/fr.js',
+    './js/data/lang/zh.js',
     './js/data/maps.js',
     './js/data/presets.js',
     './js/data/tileTypes.js',
@@ -39,8 +46,10 @@ const FILES_TO_CACHE = [
     // Services (entrées, réseau, audio)
     './js/systems/audio.js',
     './js/systems/bpmClock.js',
+    './js/systems/connectionMonitor.js',
     './js/systems/input.js',
     './js/systems/network.js',
+    './js/systems/relay.js',
     './js/systems/turnSync.js',
 
     // Rendu canvas
@@ -51,21 +60,35 @@ const FILES_TO_CACHE = [
     './js/render/character/index.js',
     './js/render/character/shapes.js',
     './js/render/color.js',
+    './js/render/hudSpace.js',
+    './js/render/island/ambiance.js',
+    './js/render/island/colors.js',
+    './js/render/island/geometry.js',
     './js/render/island/index.js',
     './js/render/island/tileDecor.js',
+    './js/render/island/tileFaces.js',
+    './js/render/island/tileState.js',
     './js/render/layout.js',
     './js/render/metronome.js',
     './js/render/projection.js',
     './js/render/queue.js',
     './js/render/renderer.js',
+    './js/render/tutorialOverlay.js',
 
     // Interface
     './js/ui/appearanceEditor.js',
+    './js/ui/dom.js',
+    './js/ui/hud.js',
     './js/ui/lang.js',
+    './js/ui/langMenu.js',
     './js/ui/menu.js',
+    './js/ui/multiplayerMenu.js',
     './js/ui/personalization.js',
     './js/ui/rulesSettings.js',
+    './js/ui/screens.js',
     './js/ui/tabs.js',
+    './js/ui/toast.js',
+    './js/ui/tutorialBox.js',
     './js/ui/ui.js',
 
     // Librairies externes

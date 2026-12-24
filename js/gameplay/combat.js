@@ -39,6 +39,17 @@ export function executeAction(player, action) {
 }
 
 /**
+ * Déduit l'énergie appropriée en fonction du type d'attaque
+ * @param {Player} player : Joueur qui attaque
+ * @param {Object} attack : Objet représentant l'attaque 
+ */
+export function consumeAttackEnergy(player, attack) {
+    if (!attack) return;
+    if (attack.type === "attaque_normale") player.energy -= GameConfig.COST_NORMAL_ATTACK;
+    if (attack.type === "attaque_special") player.energy -= GameConfig.COST_SPECIAL_ATTACK;
+}
+
+/**
  * Applique l'impact d'une attaque issue de la file d'attente
  * @param {Object} attack : Attaque à résoudre
  * @param {Player} targetPlayer : Joueur ciblé
