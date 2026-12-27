@@ -4,7 +4,17 @@ import { ThemeColors } from '../../core/config.js';
 import { tileCorners, tracePolygon, seededRandom } from '../projection.js';
 import { shade, withAlpha } from '../color.js';
 import { IslandColors } from './colors.js';
+import { spritesReady, getSprite } from '../sprites.js';
 import { facePoint } from './tileDecor.js';
+
+/** Drapeau en sprites (cadre de tools/sprites/render.py, en largeurs de case) */
+const FLAG = { left: 0.05, top: 0.5, w: 0.36, h: 0.53, frames: 6, frameMs: 110 };
+
+/** Densité de pixels actuelle du contexte (écran x zoom de la caméra) */
+function pixelScale(ctx) {
+    const m = ctx.getTransform();
+    return Math.hypot(m.a, m.b) || 1;
+}
 
 /**
  * Halo coloré (couleur du propriétaire) derrière l'île et petits rochers flottants
@@ -28,11 +38,17 @@ export function drawAura(ctx, grid) {
     const rand = seededRandom(grid.cols * 7 + grid.rows * 3);
     const t = Date.now() / 900;
     const cs = grid.cellSize;
+    const scale = pixelScale(ctx);
     for (let i = 0; i < 3; i++) {
         const side = i % 2 === 0 ? -1 : 1;
         const x = cx + side * (b.right - b.left) * (0.42 + rand() * 0.12);
         const y = b.bottom - cs * (0.2 + rand() * 0.3) + Math.sin(t + i * 2.1) * cs * 0.05;
         const s = cs * (0.08 + rand() * 0.06);
+        if (spritesReady()) {
+            const w = s * 2.6;
+            ctx.drawImage(getSprite(`pebble_${i % 2}`, w * scale), x - w / 2, y - w * 0.34, w, w);
+            continue;
+        }
         ctx.fillStyle = IslandColors.rockDark;
         tracePolygon(ctx, [{ x: x - s, y }, { x: x + s, y }, { x: x + s * 0.5, y: y + s * 0.9 }, { x: x - s * 0.2, y: y + s * 1.4 }]);
         ctx.fill();
@@ -51,6 +67,12 @@ export function drawFlag(ctx, grid, tile) {
     const cs = grid.cellSize;
     const q = tileCorners(grid, tile.col, tile.row, tile.height);
     const base = facePoint(q, 0.16, 0.3);
+    if (spritesReady()) {
+        const frame = Math.floor(Date.now() / FLAG.frameMs) % FLAG.frames;
+        const sprite = getSprite(`flag_${frame}`, FLAG.w * cs * pixelScale(ctx), grid.color);
+        ctx.drawImage(sprite, base.x - FLAG.left * cs, base.y - FLAG.top * cs, FLAG.w * cs, FLAG.h * cs);
+        return;
+    }
     const top = { x: base.x, y: base.y - cs * 0.42 };
     const wave = Math.sin(Date.now() / 300) * cs * 0.02;
 

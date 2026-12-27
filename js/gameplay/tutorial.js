@@ -1,5 +1,5 @@
 import * as UI from '../ui/ui.js';
-import { updateConfig } from '../core/config.js';
+import { GameConfig, updateConfig } from '../core/config.js';
 import { GamePresets } from '../data/presets.js';
 import { TUTORIAL_MAP } from '../data/maps.js';
 
@@ -39,32 +39,31 @@ export default class TutorialManager {
         UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
     }
 
+    /** Vrai pendant l'introduction : un clic n'importe où affiche le message suivant */
+    get inIntro() {
+        return this.engine.gameMode === this.mode && this.step < (this.mode === "tutorial_bpm" ? 22 : 9);
+    }
+
+    /**
+     * Rend l'énergie d'une attaque qui ne correspond pas à la consigne (rien pour les autres actions)
+     * @param {Object} action : Action jouée
+     */
+    refund(action) {
+        if (action.type === "attaque_normale") this.engine.p1.energy += GameConfig.COST_NORMAL_ATTACK;
+        if (action.type === "attaque_special") this.engine.p1.energy += GameConfig.COST_SPECIAL_ATTACK;
+    }
+
     /**
      * Fait défiler les étapes d'introduction textuelles au clic
      */
     advanceClick() {
-        if (this.mode === "tutorial_bpm") {
-            if (this.step < 21) {
-                this.step++;
-                UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
-            } else if (this.step === 21) {
-                this.step++;
-                this.engine.setAction(null);
-                UI.resetActionButtons();
-                UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
-            }
-        } else {
-            // Tuto classique
-            if (this.step < 8) {
-                this.step++;
-                UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
-            } else if (this.step === 8) {
-                this.step++;
-                this.engine.setAction(null);
-                UI.resetActionButtons();
-                UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
-            }
+        if (!this.inIntro) return;
+        this.step++;
+        if (!this.inIntro) {
+            this.engine.setAction(null);
+            UI.resetActionButtons();
         }
+        UI.updateTutorialStep(this.step, this.engine.p1.energy, false);
     }
 
     /**
@@ -157,11 +156,12 @@ export default class TutorialManager {
                     this.step = 25;
                     this.fail = false;
                 } else { 
-                    this.fail = true; 
-                    p1.energy++; 
-                } 
+                    this.fail = true;
+                    this.refund(p1Action);
+                }
             } else {
                 this.fail = true;
+                this.refund(p1Action);
             }
         }
         UI.updateTutorialStep(this.step, p1.energy, this.fail);
@@ -185,12 +185,12 @@ export default class TutorialManager {
             10: () => p1Action.type === "recharge",
             11: () => {
                 if (p1Action.type === "attaque_normale" && this.validTarget) return true;
-                p1.energy++; return false;
+                this.refund(p1Action); return false;
             },
             12: () => p1Action.type === "recharge",
             13: () => {
                 if (p1Action.type === "attaque_normale" && p1Action.col === p2.col && p1Action.row === p2.row) return true;
-                p1.energy++; return false;
+                this.refund(p1Action); return false;
             },
             14: () => {
                 if (p1Action.type === "attaque_special") {
@@ -201,7 +201,7 @@ export default class TutorialManager {
                     this.fail = previousFail;
                     return null;
                 }
-                p1.energy += 3; return false;
+                this.refund(p1Action); return false;
             }
         };
 

@@ -76,6 +76,17 @@
 }
 .look-swatch.selected { background: var(--swatch); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18), 0 0 0 3px var(--butter); }
 
+/* Petits téléphones : chaque choix tient sur une seule rangée, titres alignés */
+@media (max-width: 380px) {
+    .player-avatar-preview { width: 74px; height: 74px; }
+    .appearance-editor { gap: 2px; }
+    .look-row { gap: 6px; }
+    .look-row-title { flex-basis: 66px; font-size: 12px; }
+    .look-options { gap: 3px; }
+    .look-chip { width: 28px; height: 28px; }
+    .look-swatch { width: 21px; height: 21px; }
+}
+
 .perso-attack-types {
     display: flex;
     flex-wrap: wrap;

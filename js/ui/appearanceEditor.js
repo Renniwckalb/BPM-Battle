@@ -1,15 +1,18 @@
 // --- ÉDITEUR D'APPARENCE (menu de personnalisation) ---
-// Génère une rangée de choix par module du personnage (forme, visage, accessoire, couleur)
+// Génère une rangée de choix par module du personnage (forme, visage, joues, pieds, accessoire, couleur)
 // à partir des registres de js/render/character : ajouter une forme / un visage / un accessoire
 // dans son registre le fait apparaître ici automatiquement.
 
-import { BodyShapes, Faces, Accessories, CharacterColors, drawCharacter, normalizeAppearance } from '../render/character/index.js';
-import { getText } from './lang.js';
+import { BodyShapes, Faces, Cheeks, Feet, Accessories, CharacterColors, drawCharacter, normalizeAppearance } from '../render/character/index.js';
+import { onSpritesReady } from '../render/sprites.js';
+import { getText, translateLabel } from './lang.js';
 
 /** Rangées de l'éditeur : clé de l'apparence, clé de traduction du titre, options */
 const ROWS = [
     { key: "shape", label: "perso_shape", options: () => Object.keys(BodyShapes) },
     { key: "face", label: "perso_face", options: () => Object.keys(Faces) },
+    { key: "cheeks", label: "perso_cheeks", options: () => Object.keys(Cheeks) },
+    { key: "feet", label: "perso_feet", options: () => Object.keys(Feet) },
     { key: "accessory", label: "perso_accessory", options: () => Object.keys(Accessories) },
     { key: "color", label: "perso_color", options: () => CharacterColors }
 ];
@@ -22,7 +25,8 @@ const ROWS = [
  */
 function renderPreview(canvas, appearance, t = 0) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = canvas.clientWidth || canvas.width, h = canvas.clientHeight || canvas.height;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w || !h) return;   // Masqué : rien à dessiner
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -53,11 +57,13 @@ export function createAppearanceEditor(container, preview) {
         const list = document.createElement("div");
         list.className = "look-options";
 
-        row.options().forEach(value => {
+        row.options().forEach((value, i) => {
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = row.key === "color" ? "look-chip look-swatch" : "look-chip";
-            btn.setAttribute("aria-label", `${row.key}: ${value}`);
+            // Description pour les lecteurs d'écran, ex : "Joues, à gauche" (couleurs numérotées dans l'ordre du nuancier)
+            btn.dataset.i18nLabel = `${row.label} look_${row.key}_${row.key === "color" ? i + 1 : value}`;
+            translateLabel(btn);
             if (row.key === "color") {
                 btn.style.setProperty("--swatch", value);
             } else {
@@ -89,13 +95,22 @@ export function createAppearanceEditor(container, preview) {
         labels.forEach(el => { el.innerText = getText(el.dataset.i18n) || el.dataset.i18n; });
     }
 
-    // Aperçu animé, uniquement quand il est visible
+    // Aperçu animé : la boucle ne tourne que lorsqu'il est affiché (menu ouvert, bon onglet)
+    let frame = null;
     const loop = () => {
-        if (preview.offsetParent !== null) renderPreview(preview, current, Date.now());
-        requestAnimationFrame(loop);
+        renderPreview(preview, current, Date.now());
+        frame = requestAnimationFrame(loop);
     };
-    requestAnimationFrame(loop);
+    new ResizeObserver(() => {
+        const visible = preview.clientWidth > 0;
+        if (visible && frame === null) loop();
+        else if (!visible && frame !== null) {
+            cancelAnimationFrame(frame);
+            frame = null;
+        }
+    }).observe(preview);
     refreshLabels();
+    onSpritesReady(refresh);
 
     return {
         get: () => ({ ...current }),

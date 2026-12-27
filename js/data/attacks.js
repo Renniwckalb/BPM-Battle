@@ -96,8 +96,9 @@ export const SpecialAttacks = {
 export function getAttackCells(attack, cols, rows) {
     if (!attack) return [];
     const wrap = (v, n) => ((v % n) + n) % n;
-    const raw = attack.type === "attaque_normale"
-        ? [{ col: attack.col, row: attack.row }]
-        : SpecialAttacks[attack.id]?.getTargets(attack.col, attack.row, cols, rows) || [];
+    let raw = [];
+    if (attack.type === "attaque_normale") raw = [{ col: attack.col, row: attack.row }];
+    // L'identifiant peut venir du réseau : seules les attaques du registre comptent
+    else if (Object.hasOwn(SpecialAttacks, attack.id)) raw = SpecialAttacks[attack.id].getTargets(attack.col, attack.row, cols, rows);
     return raw.map(t => ({ col: wrap(t.col, cols), row: wrap(t.row, rows) }));
 }

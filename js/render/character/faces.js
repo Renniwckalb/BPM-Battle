@@ -1,7 +1,7 @@
 // --- MODULE "VISAGE" DU PERSONNAGE ---
 // Chaque visage est une fonction draw(ctx, a, s) :
 //  - a : points d'accroche fournis par la forme (eyeY, eyeDx, eyeSize, mouthY, cheekDx, ...)
-//  - s : état { cx, ink, blink, line } (centre horizontal, couleur du trait, clignement, épaisseur)
+//  - s : état { cx, ink, blink, line, cheeks } (centre horizontal, couleur du trait, clignement, épaisseur, côtés des joues)
 // Pour ajouter un visage : une entrée dans Faces.
 
 const CHEEK = "rgba(203, 135, 140, 0.6)";
@@ -18,7 +18,7 @@ function eyes(ctx, a, s, rx, ry) {
 
 function cheeks(ctx, a, s) {
     ctx.fillStyle = CHEEK;
-    [-1, 1].forEach(side => {
+    s.cheeks.forEach(side => {
         ctx.beginPath();
         ctx.ellipse(s.cx + side * a.cheekDx, a.mouthY - a.eyeSize * 0.04, a.eyeSize * 0.13, a.eyeSize * 0.08, 0, 0, Math.PI * 2);
         ctx.fill();
@@ -83,6 +83,7 @@ export const Faces = {
 
     angry(ctx, a, s) {
         eyes(ctx, a, s, a.eyeSize * 0.09, a.eyeSize * 0.12);
+        cheeks(ctx, a, s);
         ctx.strokeStyle = s.ink;
         ctx.lineWidth = s.line * 1.2;
         ctx.lineCap = "round";
@@ -100,6 +101,7 @@ export const Faces = {
 
     cyclops(ctx, a, s) {
         const r = a.eyeSize * 0.24;
+        cheeks(ctx, a, s);
         ctx.fillStyle = "#FFFFFF";
         ctx.beginPath();
         ctx.ellipse(s.cx, a.eyeY, r, s.blink ? s.line : r, 0, 0, Math.PI * 2);

@@ -8,13 +8,15 @@
 // dans un canvas hors écran (voir getRowLayers) ; seuls les états animés (attaque, déplacement,
 // sélection, drapeau, halo) sont redessinés à chaque image.
 //
-// Modules : geometry (dimensions), tileFaces (partie fixe), tileState (états animés), ambiance (halo, drapeau).
+// Modules : geometry (dimensions), tileSprites (partie fixe, sprites Blender), tileFaces (partie fixe, dessin de secours), tileState (états animés), ambiance (halo, drapeau).
 
 import { ThemeColors } from '../../core/config.js';
 import { getTileColors } from '../../data/tileTypes.js';
 import { VIEW } from '../projection.js';
 import { ISLAND, isFrontEdge } from './geometry.js';
+import { spritesReady, densityStep } from '../sprites.js';
 import { drawFront, drawTop } from './tileFaces.js';
+import { drawTileSprite } from './tileSprites.js';
 import { drawTileState } from './tileState.js';
 import { drawAura, drawFlag } from './ambiance.js';
 
@@ -28,7 +30,8 @@ import { drawAura, drawFlag } from './ambiance.js';
  */
 function getRowLayers(grid, scale) {
     const cs = grid.cellSize;
-    const key = `${cs}|${scale}|${grid.layerVersion || 0}|${ThemeColors.version || 0}`;
+    const sprites = spritesReady();
+    const key = `${sprites}|${cs}|${scale}|${grid.layerVersion || 0}|${ThemeColors.version || 0}`;
     if (grid._layers && grid._layersKey === key) return grid._layers;
 
     const local = Object.create(grid);
@@ -37,11 +40,11 @@ function getRowLayers(grid, scale) {
         const tiles = row.filter(t => t.active);
         if (!tiles.length) return null;
         const maxH = Math.max(...tiles.map(t => t.height));
-        const underside = tiles.some(t => isFrontEdge(grid, t)) ? ISLAND.BAND + Math.max(...tiles.map(t => t.depth)) : 0;
+        const underside = tiles.some(t => isFrontEdge(grid, t)) ? (sprites ? grid.maxDepth : ISLAND.BAND + Math.max(...tiles.map(t => t.depth))) : 0;
 
         // Bornes de la rangée en coordonnées locales
-        const x = -pad, w = grid.cols * cs + pad * 2;
-        const y = Math.floor(r * VIEW.ROW_RATIO * cs - maxH * VIEW.LEVEL_RATIO * cs) - pad;
+        const x = -Math.ceil(pad * scale) / scale, w = grid.cols * cs + pad * 2;
+        const y = Math.floor((r * VIEW.ROW_RATIO * cs - maxH * VIEW.LEVEL_RATIO * cs - pad) * scale) / scale;
         const h = Math.ceil((r + 1) * VIEW.ROW_RATIO * cs + underside * cs) + pad - y;
 
         const canvas = document.createElement("canvas");
@@ -50,7 +53,13 @@ function getRowLayers(grid, scale) {
         const lc = canvas.getContext("2d");
         lc.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
         local.x = 0; local.y = 0;
+        const snap = {
+            pixel: 1 / scale,
+            x: v => Math.round((v - x) * scale) / scale + x,
+            y: v => Math.round((v - y) * scale) / scale + y
+        };
         tiles.forEach(tile => {
+            if (sprites) return drawTileSprite(lc, local, tile, snap);
             const colors = getTileColors(tile.type);
             drawFront(lc, local, tile, colors);
             drawTop(lc, local, tile, colors);
@@ -75,11 +84,15 @@ export function drawIsland(ctx, grid, entities = []) {
 
     const m = ctx.getTransform();
     // Résolution des calques arrondie par paliers de 0,5 : un zoom animé ne les recrée que 2 ou 3 fois
-    const layers = getRowLayers(grid, Math.ceil((Math.hypot(m.a, m.b) || 1) * 2) / 2);
+    const zoom = Math.hypot(m.a, m.b) || 1;
+    const layers = getRowLayers(grid, densityStep(zoom));
+    // Vue normale : calques posés sur des pixels entiers (nets, sans fente entre les rangées)
+    const align = (v, origin) => zoom * 2 % 1 ? v : (Math.round(v * zoom + origin) - origin) / zoom;
+    const left = align(grid.x, m.e), top = align(grid.y, m.f);
 
     for (let r = 0; r < grid.rows; r++) {
         const layer = layers[r];
-        if (layer) ctx.drawImage(layer.canvas, grid.x + layer.x, grid.y + layer.y, layer.w, layer.h);
+        if (layer) ctx.drawImage(layer.canvas, left + layer.x, top + layer.y, layer.w, layer.h);
         grid.tiles[r].forEach(tile => {
             if (!tile.active) return;
             drawTileState(ctx, grid, tile);

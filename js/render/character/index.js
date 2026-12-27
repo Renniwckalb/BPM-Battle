@@ -1,22 +1,28 @@
 // --- PERSONNAGE MODULAIRE ---
-// Un personnage = une apparence { shape, face, accessory, color } assemblée à partir de modules :
+// Un personnage = une apparence { shape, face, cheeks, feet, accessory, color } assemblée à partir de modules :
 //  - forme      : shapes.js      (contour du corps + points d'accroche)
-//  - visage     : faces.js       (yeux, bouche, joues)
+//  - visage     : faces.js       (yeux, bouche)
+//  - joues      : cheeks.js      (deux, une seule ou aucune)
+//  - pieds      : feet.js        (facultatifs)
 //  - accessoire : accessories.js (sur la tête ou sur le côté)
 //  - couleur    : n'importe quelle couleur hexadécimale (CharacterColors = nuancier proposé)
 // Changer un élément = changer une clé de l'apparence : drawCharacter s'occupe de l'assemblage.
 
 import { BodyShapes } from './shapes.js';
 import { Faces } from './faces.js';
+import { Cheeks } from './cheeks.js';
+import { Feet } from './feet.js';
 import { Accessories } from './accessories.js';
 import { shade } from '../color.js';
+import { spritesReady, onSpritesReady, densityStep } from '../sprites.js';
+import { drawBodySprite, drawAccessorySprite, BODY_FOOT } from './sprites.js';
 
-export { BodyShapes, Faces, Accessories };
+export { BodyShapes, Faces, Cheeks, Feet, Accessories };
 
 /** Nuancier proposé dans le menu de personnalisation (palette inspirée de Sprout Lands) */
 export const CharacterColors = ["#8FB34A", "#C4707E", "#7FA8D6", "#E6C35C", "#A58BC9", "#E79F6E", "#7CC4A4", "#B3ADA0"];
 
-export const DEFAULT_APPEARANCE = { shape: "slime", face: "happy", accessory: "sprout", color: CharacterColors[0] };
+export const DEFAULT_APPEARANCE = { shape: "slime", face: "happy", cheeks: "both", feet: "round", accessory: "sprout", color: CharacterColors[0] };
 
 const INK = "#4E3442";
 
@@ -24,15 +30,19 @@ const INK = "#4E3442";
  * Complète et valide une apparence (les éléments inconnus sont remplacés par ceux par défaut)
  * @param {Object} [appearance={}] : Apparence partielle
  * @param {Object} [defaults=DEFAULT_APPEARANCE] : Valeurs de repli
- * @return {{shape: string, face: string, accessory: string, color: string}} Apparence complète
+ * @return {{shape: string, face: string, cheeks: string, feet: string, accessory: string, color: string}} Apparence complète
  */
 export function normalizeAppearance(appearance = {}, defaults = DEFAULT_APPEARANCE) {
     const a = { ...DEFAULT_APPEARANCE, ...defaults, ...(appearance || {}) };
+    // L'apparence peut venir du réseau : seules les clés propres aux registres sont acceptées
+    const pick = (registry, key) => Object.hasOwn(registry, a[key]) ? a[key] : DEFAULT_APPEARANCE[key];
     return {
-        shape: BodyShapes[a.shape] ? a.shape : DEFAULT_APPEARANCE.shape,
-        face: Faces[a.face] ? a.face : DEFAULT_APPEARANCE.face,
-        accessory: Accessories[a.accessory] ? a.accessory : DEFAULT_APPEARANCE.accessory,
-        color: /^#[0-9a-fA-F]{3,6}$/.test(a.color) ? a.color : DEFAULT_APPEARANCE.color
+        shape: pick(BodyShapes, "shape"),
+        face: pick(Faces, "face"),
+        cheeks: pick(Cheeks, "cheeks"),
+        feet: pick(Feet, "feet"),
+        accessory: pick(Accessories, "accessory"),
+        color: /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(a.color) ? a.color : DEFAULT_APPEARANCE.color
     };
 }
 
@@ -41,6 +51,7 @@ export function normalizeAppearance(appearance = {}, defaults = DEFAULT_APPEARAN
 // dans un petit canvas hors écran : chaque image ne fait plus qu'un drawImage (+ l'accessoire animé).
 const SPRITE_CACHE_MAX = 48;
 const spriteCache = new Map();
+onSpritesReady(() => spriteCache.clear());
 
 /**
  * Dessine le corps (couleur, ombrage, contour, reflet) et le visage d'un personnage
@@ -77,7 +88,8 @@ function drawBody(ctx, shape, look, g, line, hurt, blink) {
     ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
     ctx.fill();
 
-    Faces[look.face](ctx, shape.anchors(g), { cx: g.cx, ink: INK, blink, line });
+    Feet[look.feet](ctx, g, { ink: INK, line, fill: body });
+    Faces[look.face](ctx, shape.anchors(g), { cx: g.cx, ink: INK, blink, line, cheeks: Cheeks[look.cheeks] });
 }
 
 /**
@@ -85,30 +97,43 @@ function drawBody(ctx, shape, look, g, line, hurt, blink) {
  * @return {{canvas: HTMLCanvasElement, ox: number, oy: number, w: number, h: number}} Sprite et position des pieds
  */
 function getBodySprite(shape, look, size, line, scale, hurt, blink) {
+    // Densité par paliers de 0,5 : un zoom animé ne recrée le sprite que 2 ou 3 fois
+    if (spritesReady()) scale = densityStep(scale);
     const px = Math.max(1, Math.round(size * scale));
-    const key = `${look.shape}|${look.face}|${look.color}|${px}|${hurt ? 1 : 0}|${blink ? 1 : 0}`;
-    let sprite = spriteCache.get(key);
-    if (sprite) {
+    // Une même image peut servir à deux tailles (60 px zoomés 2 fois = 80 px zoomés 1,5 fois) : elle est donc
+    // mémorisée sans taille d'affichage, celle-ci étant recalculée à chaque appel (voir place)
+    const linePx = Math.round(line * scale * 4) / 4;
+    const place = canvas => ({
+        canvas,
+        ox: size * 0.75,
+        oy: size * 1.35 - (spritesReady() ? size * BODY_FOOT : linePx * 2 * size / px),
+        w: canvas.width * size / px,
+        h: canvas.height * size / px
+    });
+    const key = `${look.shape}|${look.face}|${look.cheeks}|${look.feet}|${look.color}|${px}|${linePx}|${hurt ? 1 : 0}|${blink ? 1 : 0}`;
+    const cached = spriteCache.get(key);
+    if (cached) {
         // Remis en fin de file : le moins récemment utilisé est évincé en premier
         spriteCache.delete(key);
-        spriteCache.set(key, sprite);
-        return sprite;
+        spriteCache.set(key, cached);
+        return place(cached);
     }
 
-    const w = size * 1.5, h = size * 1.35;
-    const ox = w / 2, oy = h - line * 2;
+    // Dessin directement en pixels de l'image
+    const w = px * 1.5, h = px * 1.35;
+    const ox = w / 2, oy = h - (spritesReady() ? px * BODY_FOOT : linePx * 2);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.ceil(w * scale);
-    canvas.height = Math.ceil(h * scale);
+    canvas.width = Math.ceil(w);
+    canvas.height = Math.ceil(h);
     const sc = canvas.getContext("2d");
-    sc.setTransform(scale, 0, 0, scale, 0, 0);
-    const rx = size / 2, ry = rx * 0.88;
-    drawBody(sc, shape, look, { cx: ox, cy: oy - ry, rx, ry }, line, hurt, blink);
+    const rx = px / 2, ry = rx * 0.88;
+    const g = { cx: ox, cy: oy - ry, rx, ry };
+    if (spritesReady()) drawBodySprite(sc, look, shape.anchors(g), { w, h, cx: ox, size: px, scale: 1, hurt, blink });
+    else drawBody(sc, shape, look, g, linePx, hurt, blink);
 
-    sprite = { canvas, ox, oy, w: canvas.width / scale, h: canvas.height / scale };
-    spriteCache.set(key, sprite);
+    spriteCache.set(key, canvas);
     if (spriteCache.size > SPRITE_CACHE_MAX) spriteCache.delete(spriteCache.keys().next().value);
-    return sprite;
+    return place(canvas);
 }
 
 /**
@@ -118,16 +143,15 @@ function getBodySprite(shape, look, size, line, scale, hurt, blink) {
  * @param {number} opts.x : Position horizontale (centre)
  * @param {number} opts.y : Position du sol (sous les pieds)
  * @param {number} opts.size : Largeur du corps en pixels
- * @param {Object} opts.appearance : Apparence { shape, face, accessory, color }
+ * @param {Object} opts.appearance : Apparence complète, déjà validée par normalizeAppearance
  * @param {number} [opts.hop=0] : Décalage vertical (saut) en pixels
  * @param {number} [opts.squash=0] : Écrasement (-1..1), positif = plus large
  * @param {boolean} [opts.hurt=false] : Flash de dégâts (corps blanc)
  * @param {boolean} [opts.shadow=true] : Ombre au sol
  * @param {number} [opts.t=Date.now()] : Temps (animations)
  */
-export function drawCharacter(ctx, { x, y, size, appearance, hop = 0, squash = 0, hurt = false, shadow = true, t = Date.now() }) {
+export function drawCharacter(ctx, { x, y, size, appearance: look, hop = 0, squash = 0, hurt = false, shadow = true, t = Date.now() }) {
     if (size <= 0) return;
-    const look = normalizeAppearance(appearance);
     const shape = BodyShapes[look.shape];
     const line = Math.max(1.5, size * 0.055);
     const rx = size / 2, ry = rx * 0.88;
@@ -154,7 +178,8 @@ export function drawCharacter(ctx, { x, y, size, appearance, hop = 0, squash = 0
 
     // Accessoire (animé) dessiné en direct par-dessus
     const anchors = shape.anchors({ cx: 0, cy: -ry, rx, ry });
-    Accessories[look.accessory](ctx, anchors, { ink: INK, line, size, t });
+    if (spritesReady()) drawAccessorySprite(ctx, look, anchors, { size, scale, t });
+    else Accessories[look.accessory](ctx, anchors, { ink: INK, line, size, t });
 
     ctx.restore();
 }

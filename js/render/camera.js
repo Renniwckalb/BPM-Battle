@@ -37,7 +37,11 @@ export default class Camera {
         const dt = this.last ? Math.min(100, now - this.last) : 0;
         this.last = now;
         const k = 1 - Math.exp(-dt / CAMERA.EASE_MS);
-        for (const key of ["scale", "tx", "ty"]) this[key] += (target[key] - this[key]) * k;
+        for (const key of ["scale", "tx", "ty"]) {
+            const gap = target[key] - this[key];
+            // Arrivée exacte : sans cela, le zoom reste à 1,0000000001 et les images ne sont plus nettes
+            this[key] = Math.abs(gap) < (key === "scale" ? 0.0005 : 0.05) ? target[key] : this[key] + gap * k;
+        }
     }
 
     /**

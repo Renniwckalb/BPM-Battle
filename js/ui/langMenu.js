@@ -1,12 +1,18 @@
 // --- MENU DES LANGUES ---
 
 import { DOM } from './dom.js';
-import { setLanguage, getText, flags } from './lang.js';
+import { setLanguage, getSavedLanguage, getText, flags } from './lang.js';
 
 /**
  * Initialise le bouton et la liste des langues
  */
 export function setupLangMenu() {
+    const applyLanguage = lang => {
+        setLanguage(lang);
+        DOM.btnLang.innerText = flags[lang];
+    };
+    applyLanguage(getSavedLanguage());
+
     // Ouvrir/Fermer la liste des langues
     DOM.btnLang.addEventListener("click", () => {
         DOM.langMenu.hidden = !DOM.langMenu.hidden;
@@ -14,10 +20,8 @@ export function setupLangMenu() {
 
     // Choisir une langue dans la liste
     DOM.langOptions.forEach(btn => {
-        btn.addEventListener("click", (e) => {
-            const selectedLang = e.target.getAttribute("data-lang");
-            setLanguage(selectedLang);
-            DOM.btnLang.innerText = flags[selectedLang];
+        btn.addEventListener("click", () => {
+            applyLanguage(btn.dataset.lang);
             DOM.langMenu.hidden = true;
             if (!DOM.codeDisplay.hidden && DOM.codeDisplay.dataset.code) {
                 DOM.codeDisplay.innerText = getText("code_display") + DOM.codeDisplay.dataset.code;

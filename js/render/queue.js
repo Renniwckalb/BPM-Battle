@@ -107,11 +107,8 @@ export function drawQueue(ctx, grid, queue, { queueSize, playerColor, side = "le
     for (let i = 0; i < queueSize; i++) {
         const displayIndex = (direction === "down") ? (queueSize - 1 - i) : i;
         const y = pos.y + (displayIndex + (direction === "down" ? -slideAnim : slideAnim)) * dims.slotHeight;
-        let alpha = 1;
-        if (slideAnim > 0 && i === queueSize - 1) {
-            if (direction === "down" && i === 0) alpha = slideAnim;
-            else if (direction === "up") alpha = 1 - slideAnim;
-        }
+        // La dernière action ajoutée apparaît en fondu
+        const alpha = i === queueSize - 1 ? 1 - slideAnim : 1;
         drawSlot(ctx, grid, queue[i], pos.x, y, dims, playerColor, showMiniGrid, alpha);
     }
 }

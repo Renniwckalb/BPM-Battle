@@ -27,12 +27,10 @@ export const DOM = {
     // Écran titre
     mainMenu: document.getElementById("main-menu"),
     menuBase: document.getElementById("menu-base"),
-    btnCampaign: document.getElementById("btn-campaign"),
-    
+
     // Menu multijoueur
     menuMultiplayer: document.getElementById("menu-multiplayer"),
     btnMultiplayer: document.getElementById("btn-multiplayer"),
-    btnHost: document.getElementById("btn-host"),
     btnJoin: document.getElementById("btn-join"),
     btnPersoMenu: document.getElementById("btn-perso-menu"),
     btnBackMultiplayer: document.getElementById("btn-back-multiplayer"),
@@ -72,10 +70,8 @@ export const DOM = {
     btnRestart: document.getElementById("btn-restart"),
     btnMenuPrincipal: document.getElementById("btn-menu-principal"),
     rematchWaitingMessage: document.getElementById("rematch-waiting-message"),
-    endButtons: document.getElementById("end-buttons"),
-    
+
     // Écran de combat
-    uiContainer: document.getElementById("ui-container"),
     boutons: actionButtons,
     energyP1Container: STATS.p1.energy,
     energyP2Container: STATS.p2.energy,

@@ -14,6 +14,7 @@ import { setupRulesSettings, getSettingsFromUI } from './rulesSettings.js';
 export function setupMenu(engine) {
     // --- MODE SOLO (IA) ---
     DOM.btnAI.addEventListener("click", () => {
+        Network.closeNetwork();   // Une salle en cours de création ne doit pas interrompre la partie
         const settings = getSettingsFromUI();
         updateConfig(settings);
         engine.resetGame();
@@ -25,20 +26,18 @@ export function setupMenu(engine) {
     DOM.btnMultiplayer.addEventListener("click", () => {
         DOM.menuBase.hidden = true;
         DOM.menuMultiplayer.hidden = false;
-        if(DOM.codeDisplay && !DOM.codeDisplay.hidden){
-            Network.closeNetwork();
-            DOM.codeDisplay.hidden = true;
-        }
     });
 
     // Retour du Multijoueur vers Racine
     DOM.btnBackMultiplayer.addEventListener("click", () => {
+        Network.closeNetwork();   // Abandonne une connexion en cours
         DOM.menuMultiplayer.hidden = true;
         DOM.menuBase.hidden = false;
     });
 
     // Accès aux Paramètres de salle
     DOM.btnHostMenu.addEventListener("click", () => {
+        Network.closeNetwork();
         DOM.menuMultiplayer.hidden = true;
         DOM.menuSettings.hidden = false;
         DOM.rulesContainer.hidden = false;
@@ -52,10 +51,9 @@ export function setupMenu(engine) {
         DOM.menuSettings.hidden = true;
         DOM.menuMultiplayer.hidden = false;
         DOM.btnBackMenu.hidden = true;
-        if(DOM.codeDisplay && !DOM.codeDisplay.hidden){
-            Network.closeNetwork();
-            DOM.codeDisplay.hidden = true;
-        }
+        // Même si le code n'est pas encore affiché : la salle est peut-être en cours de création
+        Network.closeNetwork();
+        DOM.codeDisplay.hidden = true;
     });
 
     // Bouton tutoriel de l'écran d'accueil

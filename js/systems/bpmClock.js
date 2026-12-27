@@ -16,20 +16,16 @@ export default class BpmClock {
         this.rafId = null;
         this.lastTime = 0;
         this.tempo = 0;
-        this.skipMissedBars = false;
     }
 
     /**
      * Démarre (ou redémarre) l'horloge au début d'une mesure
      * @param {Object} p
      * @param {number} p.tempo : Durée d'un temps en millisecondes
-     * @param {boolean} [p.skipMissedBars=false] : Après un onglet inactif, saute les mesures manquées
-     *        au lieu de toutes les rejouer
      */
-    start({ tempo, skipMissedBars = false }) {
+    start({ tempo }) {
         this.stop();
         this.tempo = tempo;
-        this.skipMissedBars = skipMissedBars;
         this.beat = 0;
         this.lastTime = performance.now();
         this.schedule();
@@ -51,7 +47,8 @@ export default class BpmClock {
     }
 
     /**
-     * Joue les temps écoulés depuis la dernière image
+     * Joue les temps écoulés depuis la dernière image. Après un onglet inactif, les mesures manquées sont
+     * sautées : les rejouer toutes d'un coup enchaînerait autant de tours sans que le joueur puisse agir.
      * @param {number} now : Temps fourni par requestAnimationFrame
      */
     update(now) {
@@ -59,13 +56,10 @@ export default class BpmClock {
         if (!id) return;
 
         // On saute des mesures entières pour garder le rythme : au plus un "boom" est joué
-        if (this.skipMissedBars) {
-            const missedBeats = Math.floor((now - this.lastTime) / this.tempo);
-            const bars = Math.floor(Math.max(0, missedBeats - 1) / BEATS_PER_BAR);
-            this.lastTime += bars * BEATS_PER_BAR * this.tempo;
-        }
+        const missedBeats = Math.floor((now - this.lastTime) / this.tempo);
+        const bars = Math.floor(Math.max(0, missedBeats - 1) / BEATS_PER_BAR);
+        this.lastTime += bars * BEATS_PER_BAR * this.tempo;
 
-        // Sinon, autant de temps que nécessaire si l'onglet était inactif
         // (rafId change si l'horloge est arrêtée ou relancée pendant un temps)
         while (this.rafId === id && now - this.lastTime >= this.tempo) {
             this.lastTime += this.tempo;

@@ -86,8 +86,6 @@ function highlightPreset(selectedBtn) {
  * Initialise les boutons de préréglage et les champs dépendants du formulaire de règles
  */
 export function setupRulesSettings() {
-    const [classic] = PRESET_BUTTONS();
-
     PRESET_BUTTONS().forEach(({ btn, preset }) => {
         btn.addEventListener("click", () => {
             if (preset) {
@@ -96,10 +94,9 @@ export function setupRulesSettings() {
                 highlightPreset(btn);
                 return;
             }
-            // Règles personnalisées : ouvre / ferme le formulaire
-            const opening = DOM.customRulesContainer.hidden;
-            DOM.customRulesContainer.hidden = !opening;
-            highlightPreset(opening ? btn : classic.btn);
+            // Règles personnalisées : ouvre / ferme le formulaire (replié, ses valeurs restent celles de la partie)
+            DOM.customRulesContainer.hidden = !DOM.customRulesContainer.hidden;
+            highlightPreset(btn);
         });
     });
 

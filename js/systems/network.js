@@ -11,6 +11,9 @@ let conn = null;
 // Délai max pour établir la liaison avec l'hôte (le relais TURN peut prendre quelques secondes)
 const CONNECT_TIMEOUT_MS = 20000;
 
+// Pause avant de se reconnecter au serveur PeerJS (hors ligne, une reconnexion immédiate échouerait en boucle)
+const RECONNECT_DELAY_MS = 2000;
+
 const MAX_MESSAGE_SIZE = 16 * 1024;              // taille max d'un message (octets JSON)
 
 // Incrémenté à chaque nouvelle salle / fermeture : invalide les créations en cours
@@ -36,6 +39,7 @@ async function createPeer(id) {
     const mySession = ++session;
     const iceServers = await getIceServers();
     if (mySession !== session) return null;
+    if (typeof Peer === "undefined") throw new Error("Librairie PeerJS non chargée");
     const options = { config: { iceServers } };
     const p = id ? new Peer(id, options) : new Peer(options);
     peer = p;
@@ -51,7 +55,9 @@ async function createPeer(id) {
  */
 function keepAlive(p) {
     p.on('disconnected', () => {
-        if (p === peer && !p.destroyed) p.reconnect();
+        setTimeout(() => {
+            if (p === peer && p.disconnected && !p.destroyed) p.reconnect();
+        }, RECONNECT_DELAY_MS);
     });
 }
 
@@ -98,7 +104,14 @@ function stopMonitor() {
 export async function hostGame(onRoomCreated, onPlayerJoined, onDataReceived, onError, attempt = 0) {
     closeNetwork();
     const code = Math.floor(1000 + Math.random() * 9000).toString();
-    const p = await createPeer('bpm-' + code);
+    let p;
+    try {
+        p = await createPeer('bpm-' + code);
+    } catch (err) {
+        console.error("Création de la salle impossible :", err);
+        if (onError) onError(err);
+        return;
+    }
     if (!p) return;
 
     p.on('error', (err) => {
@@ -113,9 +126,9 @@ export async function hostGame(onRoomCreated, onPlayerJoined, onDataReceived, on
         if (onError) onError(err);
     });
 
-    // Quand la salle est prête
+    // Quand la salle est prête ('open' revient aussi à chaque reconnexion au serveur PeerJS)
     p.on('open', () => {
-        onRoomCreated(code);
+        if (!conn) onRoomCreated(code);
     });
 
     // Quand un joueur se connecte
@@ -130,7 +143,7 @@ export async function hostGame(onRoomCreated, onPlayerJoined, onDataReceived, on
 
         connection.on('open', () => {
             clearTimeout(timer);
-            if (conn !== connection) return;
+            if (conn !== connection) { connection.close(); return; }
             startMonitor(connection, onDataReceived);
             onPlayerJoined();
         });
@@ -154,7 +167,14 @@ export async function joinGame(code, onConnected, onDataReceived, onError) {
         if (onError) onError({ type: 'offline' });
         return;
     }
-    const p = await createPeer();
+    let p;
+    try {
+        p = await createPeer();
+    } catch (err) {
+        console.error("Connexion impossible :", err);
+        if (onError) onError(err);
+        return;
+    }
     if (!p) return;
 
     p.on('error', (err) => {
@@ -165,6 +185,8 @@ export async function joinGame(code, onConnected, onDataReceived, onError) {
     });
 
     p.on('open', () => {
+        // Simple reconnexion au serveur PeerJS : ne pas remplacer la liaison de la partie en cours
+        if (conn) return;
         const c = p.connect('bpm-' + String(code).trim(), { reliable: true });
         conn = c;
 

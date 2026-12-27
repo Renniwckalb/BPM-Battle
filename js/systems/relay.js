@@ -19,6 +19,7 @@ const STUN_SERVERS = [
 // mais empêchent un client modifié ou bogué de vider le quota mensuel Metered (20 Go).
 const RELAY_MONTHLY_BUDGET = 50 * 1024 * 1024;   // par appareil et par mois
 export const RELAY_SESSION_BUDGET = 5 * 1024 * 1024;    // par partie relayée
+const TURN_FETCH_TIMEOUT_MS = 5000;              // au-delà, on se passe du relais
 const RELAY_USAGE_KEY = 'bpm-relay-usage';
 
 let iceServersPromise = null;
@@ -67,7 +68,7 @@ export function getIceServers() {
     if (!iceServersPromise) {
         iceServersPromise = (async () => {
             try {
-                const res = await fetch(TURN_CREDENTIALS_URL, { cache: 'no-store' });
+                const res = await fetch(TURN_CREDENTIALS_URL, { cache: 'no-store', signal: AbortSignal.timeout(TURN_FETCH_TIMEOUT_MS) });
                 const turn = await res.json();
                 if (Array.isArray(turn) && turn.length) return [...STUN_SERVERS, ...turn];
             } catch (e) {

@@ -14,6 +14,7 @@ const FILES_TO_CACHE = [
     './css/screens.css',
     './css/game.css',
     './assets/icon.png',
+    './assets/sprites.webp',
 
     // Point d'entrée
     './js/main.js',
@@ -56,10 +57,14 @@ const FILES_TO_CACHE = [
     './js/render/background.js',
     './js/render/camera.js',
     './js/render/character/accessories.js',
+    './js/render/character/cheeks.js',
     './js/render/character/faces.js',
+    './js/render/character/feet.js',
     './js/render/character/index.js',
     './js/render/character/shapes.js',
+    './js/render/character/sprites.js',
     './js/render/color.js',
+    './js/render/easing.js',
     './js/render/hudSpace.js',
     './js/render/island/ambiance.js',
     './js/render/island/colors.js',
@@ -67,12 +72,15 @@ const FILES_TO_CACHE = [
     './js/render/island/index.js',
     './js/render/island/tileDecor.js',
     './js/render/island/tileFaces.js',
+    './js/render/island/tileSprites.js',
     './js/render/island/tileState.js',
     './js/render/layout.js',
     './js/render/metronome.js',
     './js/render/projection.js',
     './js/render/queue.js',
     './js/render/renderer.js',
+    './js/render/spriteAtlas.js',
+    './js/render/sprites.js',
     './js/render/tutorialOverlay.js',
 
     // Interface

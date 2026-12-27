@@ -8,6 +8,7 @@ import { formatBpm } from '../core/tempo.js';
 import HudSpace from './hudSpace.js';
 import { getCameraFocus, drawHighlight } from './tutorialOverlay.js';
 import { updateHUD } from '../ui/hud.js';
+import { frameEase } from './easing.js';
 
 export default class Renderer {
     /**
@@ -36,6 +37,7 @@ export default class Renderer {
         this.hud.onResize(() => this.layoutGrids());
 
         // Boucle de rendu
+        this.lastFrame = performance.now();
         this.gameLoop = this.gameLoop.bind(this);
         requestAnimationFrame(this.gameLoop);
     }
@@ -122,7 +124,16 @@ export default class Renderer {
      * Boucle principale de rendu appelée à chaque image
      */
     gameLoop() {
+        requestAnimationFrame(this.gameLoop);
+        const now = performance.now();
+        const dt = Math.min(100, now - this.lastFrame);
+        this.lastFrame = now;
+        // Le menu principal est opaque : inutile de dessiner derrière
+        if (this.engine.gameState === "menu") return;
         if (this.needsResize) this.resizeCanvas();
+        this.engine.p1.update(dt);
+        this.engine.p2.update(dt);
+
         const ctx = this.ctx;
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         this.sky.draw(ctx);
@@ -130,7 +141,7 @@ export default class Renderer {
         // Caméra : cadrage demandé par le tutoriel, sinon vue normale
         const tutorial = this.engine.gameMode && this.engine.gameMode.startsWith("tutorial");
         const focus = tutorial && this.engine.gameState === "playing" ? getCameraFocus(this.engine) : null;
-        this.camera.update(focus, this.getFreeView(), performance.now());
+        this.camera.update(focus, this.getFreeView(), now);
         this.camera.apply(ctx, this.dpr);
 
         // L'île la plus lointaine (en haut) d'abord
@@ -146,21 +157,21 @@ export default class Renderer {
         }
 
         if (GameConfig.BPM_QUEUE_SIZE > 0 && this.engine.gameMode !== "tutorial") {
-            this.drawQueues(ctx);
+            this.drawQueues(ctx, dt);
         }
 
         updateHUD(this.engine.myRole, this.engine.p1, this.engine.p2, this.engine.isResolving);
-        requestAnimationFrame(this.gameLoop);
     }
 
     /**
      * Dessine les files d'attente d'actions des deux joueurs
      * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     * @param {number} dt : Durée écoulée depuis la dernière image (ms)
      */
-    drawQueues(ctx) {
+    drawQueues(ctx, dt) {
         const engine = this.engine;
         if (engine.queueSlideAnim > 0.01) {
-            engine.queueSlideAnim += (0 - engine.queueSlideAnim) * 0.15;
+            engine.queueSlideAnim *= 1 - frameEase(0.15, dt);
         } else {
             engine.queueSlideAnim = 0;
         }

@@ -1,7 +1,8 @@
 // --- PROFIL DU JOUEUR LOCAL (sauvegardé dans le navigateur) ---
-// { attack: id de l'attaque spéciale, appearance: { shape, face, accessory, color } }
+// { attack: id de l'attaque spéciale, appearance: { shape, face, cheeks, feet, accessory, color } }
 
 import { normalizeAppearance } from '../render/character/index.js';
+import { SpecialAttacks } from '../data/attacks.js';
 
 const STORAGE_KEY = "bpm_custom_data";
 const DEFAULT_ATTACK = "col";
@@ -18,7 +19,7 @@ export function loadProfile() {
         console.warn("Données de personnalisation illisibles.", e);
     }
     return {
-        attack: data.attack || DEFAULT_ATTACK,
+        attack: Object.hasOwn(SpecialAttacks, data.attack) ? data.attack : DEFAULT_ATTACK,
         appearance: normalizeAppearance(data.appearance)
     };
 }

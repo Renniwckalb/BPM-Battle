@@ -1,5 +1,6 @@
 import { GameConfig } from '../core/config.js';
 import { drawCharacter, normalizeAppearance } from '../render/character/index.js';
+import { frameEase } from '../render/easing.js';
 
 export default class Player {
     /**
@@ -7,7 +8,7 @@ export default class Player {
      * @param {Grid} grid : Grille associée au joueur
      * @param {number} startCol : Colonne de départ
      * @param {number} startRow : Ligne de départ
-     * @param {string|Object} look : Couleur du joueur, ou apparence complète { shape, face, accessory, color }
+     * @param {string|Object} look : Couleur du joueur, ou apparence complète { shape, face, cheeks, feet, accessory, color }
      * @param {number} [width=1] : Largeur en cases
      * @param {number} [height=1] : Hauteur en cases
      */
@@ -124,19 +125,28 @@ export default class Player {
     }
 
     /**
-     * Dessine l'avatar du joueur avec interpolation fluide de position
-     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     * Fait glisser la position affichée vers la case occupée (à appeler une fois par image)
+     * @param {number} dt : Durée écoulée depuis la dernière image (ms)
      */
-    draw(ctx) {
+    update(dt) {
         if (this.occupiedTiles.length === 0) return;
 
-        this.visualCol += (this.col - this.visualCol) * 0.15;
-        this.visualRow += (this.row - this.visualRow) * 0.15;
+        const ease = frameEase(0.15, dt);
+        this.visualCol += (this.col - this.visualCol) * ease;
+        this.visualRow += (this.row - this.visualRow) * ease;
 
         // Niveau de la case la plus haute occupée (le joueur "monte" sur les cases surélevées)
         const targetLevel = Math.max(...this.occupiedTiles.map(t => t.height || 1));
         if (this.visualLevel === undefined) this.visualLevel = targetLevel;
-        this.visualLevel += (targetLevel - this.visualLevel) * 0.2;
+        this.visualLevel += (targetLevel - this.visualLevel) * frameEase(0.2, dt);
+    }
+
+    /**
+     * Dessine l'avatar du joueur à sa position affichée (voir update)
+     * @param {CanvasRenderingContext2D} ctx : Contexte graphique du canvas
+     */
+    draw(ctx) {
+        if (this.occupiedTiles.length === 0) return;
 
         const cs = this.grid.cellSize;
         const center = this.grid.getCellCenter(

@@ -20,6 +20,18 @@ import { loadProfile } from './profile.js';
  */
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+/**
+ * Vérifie une action reçue du réseau : un message mal formé bloquerait le tour
+ * @param {Object} action : Action reçue
+ * @return {boolean} Vrai si l'action peut être jouée
+ */
+function isValidAction(action) {
+    if (!action) return false;
+    if (action.type === "none" || action.type === "recharge") return true;
+    return ["mouvement", "attaque_normale", "attaque_special"].includes(action.type)
+        && Number.isInteger(action.col) && Number.isInteger(action.row);
+}
+
 export default class GameEngine {
     /**
      * Initialise l'état du jeu, les entités et les sous-systèmes
@@ -76,7 +88,7 @@ export default class GameEngine {
     /**
      * Apparence par défaut d'un joueur (avant personnalisation)
      * @param {string} role : "p1" ou "p2"
-     * @return {Object} Apparence { shape, face, accessory, color }
+     * @return {Object} Apparence { shape, face, cheeks, feet, accessory, color }
      */
     static defaultAppearance(role) {
         return role === "p1"
@@ -131,7 +143,7 @@ export default class GameEngine {
 
         UI.prepareStartGame(this.myRole);
         this.gameState = "playing";
-        this.renderer.resizeCanvas();
+        this.renderer.layoutGrids();
     }
 
     /**
@@ -152,7 +164,7 @@ export default class GameEngine {
             this.gridPlayer2 = new Grid(0, 0, 0, ThemeColors.GRID_P2, layout);
             this.p1.grid = this.gridPlayer1;
             this.p2.grid = this.gridPlayer2;
-            this.renderer.resizeCanvas();
+            this.renderer.layoutGrids();
         }
         let startCol = Math.floor(this.gridPlayer1.cols / 2);
         let startRow = Math.floor(this.gridPlayer1.rows / 2);
@@ -280,6 +292,7 @@ export default class GameEngine {
      */
     handleNetworkData(data) {
         if (data.type === "config") {
+            if (this.gameMode === "pvp") return;   // Partie déjà lancée
             updateConfig(data.settings);
             
             this.p1.specialAttack = data.p1Special || "col";
@@ -299,7 +312,7 @@ export default class GameEngine {
         }
         else if (data.type === "player_info") {
             // Le J1 reçoit et valide l'attaque choisie par le J2
-            this.p2.specialAttack = data.p2Special;
+            this.p2.specialAttack = data.p2Special || "col";
             if (data.p2Appearance) this.p2.setAppearance(data.p2Appearance);
         }
         else if (data.type === "rematch") {
@@ -310,6 +323,7 @@ export default class GameEngine {
             this.returnToMainMenu();
         } 
         else if (data.type === "action" || data.type === "bpm_action") {
+            if (!Number.isInteger(data.tick) || !isValidAction(data.action)) return;
             this.sync.receive(data.tick, data.action);
             this.resolveIfReady();
         }
@@ -353,8 +367,7 @@ export default class GameEngine {
         this.currentP1Action = null;
         this.currentP2Action = null;
         
-        // En ligne, l'adversaire attend notre action : inutile de rejouer les mesures manquées
-        this.clock.start({ tempo: GameConfig.BPM_TEMPO, skipMissedBars: this.isBpmPvp });
+        this.clock.start({ tempo: GameConfig.BPM_TEMPO });
     }
 
     /** Vrai pendant une partie en ligne en mode BPM */
@@ -460,7 +473,8 @@ export default class GameEngine {
         } else {
             // Action choisie en attendant l'adversaire (BPM en ligne) : elle reste verrouillée pour le prochain "boom"
             this.isResolving = this.isBpmPvp && !!(this.currentP1Action || this.currentP2Action);
-            UI.resetActionButtons();
+            // Déplacement sélectionné mais pas encore joué (mode BPM) : la portée a pu changer
+            if (this.actionActuelle === "mouvement") this.setAction("mouvement");
             this.sync.next();
         }
     }

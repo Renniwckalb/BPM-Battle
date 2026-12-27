@@ -6,7 +6,7 @@ import { getTileType } from '../../data/tileTypes.js';
 import { VIEW, projectPoint, tileCorners, tracePolygon, seededRandom } from '../projection.js';
 import { shade, withAlpha } from '../color.js';
 import { IslandColors } from './colors.js';
-import { ISLAND, toLevels, isActive, isFrontEdge } from './geometry.js';
+import { ISLAND, toLevels, isActive, isFrontEdge, hasOpenSide } from './geometry.js';
 import { TileDecors } from './tileDecor.js';
 
 const LIP = VIEW.LIP_RATIO / VIEW.LEVEL_RATIO;   // Liseré d'herbe, en niveaux
@@ -79,15 +79,15 @@ export function drawFront(ctx, grid, tile, colors) {
  */
 function drawUnderside(ctx, grid, tile) {
     const { col: c, row: r } = tile;
+    const openL = hasOpenSide(grid, tile, -1), openR = hasOpenSide(grid, tile, 1);
     const band = -toLevels(ISLAND.BAND);
     frontBand(ctx, grid, tile, 0, band, IslandColors.rock);
 
     // Les côtés de l'île (pas de voisin au bord avant) rentrent vers l'intérieur
-    const sideOpen = dc => !isActive(grid, c + dc, r) || !isFrontEdge(grid, grid.tiles[r][c + dc]);
-    const insL = sideOpen(-1) ? ISLAND.INSET : 0;
-    const insR = sideOpen(1) ? ISLAND.INSET : 0;
-    const dL = sideOpen(-1) ? ISLAND.DEPTH_MIN : grid.underDepths[c];
-    const dR = sideOpen(1) ? ISLAND.DEPTH_MIN : grid.underDepths[c + 1];
+    const insL = openL ? ISLAND.INSET : 0;
+    const insR = openR ? ISLAND.INSET : 0;
+    const dL = openL ? ISLAND.DEPTH_MIN : grid.underDepths[c];
+    const dR = openR ? ISLAND.DEPTH_MIN : grid.underDepths[c + 1];
 
     const v = r + 1;
     tracePolygon(ctx, [
@@ -104,6 +104,24 @@ function drawUnderside(ctx, grid, tile) {
     const a = projectPoint(grid, c, v, band);
     ctx.fillStyle = withAlpha(IslandColors.line, 0.5);
     ctx.fillRect(a.x, a.y, grid.cellSize, Math.max(1, grid.cellSize * 0.012));
+}
+
+/**
+ * Ombres portées sur le dessus d'une case par ses voisines plus hautes
+ * @param {CanvasRenderingContext2D} ctx : Contexte graphique
+ * @param {Grid} grid : Grille
+ * @param {Tile} tile : Case
+ */
+export function drawNeighbourShadows(ctx, grid, tile) {
+    const { col: c, row: r, height: h } = tile;
+    const q = tileCorners(grid, c, r, h);
+    const cs = grid.cellSize;
+    const w = q.right.x - q.back.x, ht = q.left.y - q.back.y;
+    ctx.fillStyle = "rgba(40, 52, 30, 0.22)";
+    const higher = (dc, dr) => isActive(grid, c + dc, r + dr) && grid.tiles[r + dr][c + dc].height > h;
+    if (higher(-1, 0)) ctx.fillRect(q.back.x, q.back.y, cs * 0.14, ht);
+    if (higher(1, 0)) ctx.fillRect(q.right.x - cs * 0.14, q.back.y, cs * 0.14, ht);
+    if (higher(0, -1)) ctx.fillRect(q.back.x, q.back.y, w, ht * 0.12);
 }
 
 /**
@@ -124,12 +142,7 @@ export function drawTop(ctx, grid, tile, colors) {
     ctx.fillStyle = (c + r) % 2 === 0 ? base : shade(base, -0.035);
     ctx.fillRect(q.back.x, q.back.y, w, ht);
 
-    // Ombres portées par les voisines plus hautes
-    ctx.fillStyle = "rgba(40, 52, 30, 0.22)";
-    const higher = (dc, dr) => isActive(grid, c + dc, r + dr) && grid.tiles[r + dr][c + dc].height > h;
-    if (higher(-1, 0)) ctx.fillRect(q.back.x, q.back.y, cs * 0.14, ht);
-    if (higher(1, 0)) ctx.fillRect(q.right.x - cs * 0.14, q.back.y, cs * 0.14, ht);
-    if (higher(0, -1)) ctx.fillRect(q.back.x, q.back.y, w, ht * 0.12);
+    drawNeighbourShadows(ctx, grid, tile);
 
     // Reflet sur l'arête arrière
     ctx.fillStyle = colors.light;

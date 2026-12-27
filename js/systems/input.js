@@ -9,20 +9,23 @@ import { getAttackCells } from '../data/attacks.js';
  */
 export function setupControls(engine) {
     const uiContainer = document.getElementById("ui-container");
+    let introPress = false;   // L'appui en cours a déjà fait avancer l'introduction du tutoriel
+
+    // Le navigateur n'autorise (ou ne réactive) le son qu'après un geste du joueur
+    window.addEventListener("click", () => engine.audio.init());
     
     if (uiContainer) {
         uiContainer.addEventListener("click", (e) => {
             const btn = e.target.closest(".btn-action");
             if (!btn) return;
 
-            // Sécurité Tutoriel
-            if (engine.gameMode && engine.gameMode.startsWith("tutorial")) {
-                let tut = engine.tutorial;
-                if ((tut.mode === "tutorial" && tut.step < 9) || (tut.mode === "tutorial_bpm" && tut.step < 22)) {
-                    engine.advanceTutorial();
-                    return; 
-                }
+            // Introduction du tutoriel : l'appui (pointerdown) l'a déjà fait avancer, sauf au clavier (detail = 0)
+            if (e.detail && introPress) return;
+            if (engine.tutorial.inIntro) {
+                engine.advanceTutorial();
+                return;
             }
+            if (engine.gameState !== "playing") return;
             
             // Empêche de cliquer si le bouton est désactivé
             if (btn.classList.contains("disabled")) return; 
@@ -36,13 +39,12 @@ export function setupControls(engine) {
 
     // Clic sur l'écran
     window.addEventListener("pointerdown", (event) => {
-        if (engine.gameMode && engine.gameMode.startsWith("tutorial")) {
-            let tut = engine.tutorial;
-            if ((tut.mode === "tutorial" && tut.step < 9) || (tut.mode === "tutorial_bpm" && tut.step < 22)) {
-                engine.advanceTutorial();
-                return;
-            }
+        introPress = engine.tutorial.inIntro;
+        if (introPress) {
+            engine.advanceTutorial();
+            return;
         }
+        if (event.button > 0) return;   // Clic droit ou molette
 
         if (engine.gameState !== "playing" || engine.isResolving || !engine.actionActuelle) return;
         if (event.target.closest?.('#ui-container')) return;

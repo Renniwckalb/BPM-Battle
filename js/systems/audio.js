@@ -13,9 +13,14 @@ export default class AudioManager {
         if (!this.ctx) {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         }
-        if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
-        }
+        this.resume();
+    }
+
+    /**
+     * Relance le contexte s'il est en pause (mobile : retour d'arrière-plan, appel téléphonique...)
+     */
+    resume() {
+        if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { /* on retentera au prochain geste */ });
     }
     
     /**
@@ -27,7 +32,8 @@ export default class AudioManager {
      */
     playTone(frequency, type, duration, vol) {
         if (!this.ctx) return;
-        
+        this.resume();
+
         const oscillator = this.ctx.createOscillator();
         const gainNode = this.ctx.createGain();
 
@@ -51,7 +57,7 @@ export default class AudioManager {
     }
 
     /**
-     * Joue le son court de préparation du rythme (Tic)
+     * Joue le son du 3e temps, celui où les actions sont validées (Boom)
      */
     playBoom() {
         this.playTone(200, 'square', 0.3, 0.7);

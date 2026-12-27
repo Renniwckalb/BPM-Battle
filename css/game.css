@@ -203,7 +203,7 @@ body[data-action="recharge"]::after {
     box-shadow: inset 0 0 0 3px var(--cream), 0 5px 0 var(--wood-dark), var(--drop-soft);
     z-index: 300;
     pointer-events: none;
-    animation: panelIn 0.25s ease-out;
+    animation: tutorialIn 0.25s ease-out;
 }
 .tutorial-box p { margin: 0; }
 
@@ -212,11 +212,12 @@ body[data-action="recharge"]::after {
    ========================================================= */
 @keyframes fadeIn  { from { opacity: 0; } to { opacity: 1; } }
 @keyframes panelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* Boîte centrée par translateX(-50%) : l'animation doit garder ce décalage */
+@keyframes tutorialIn { from { opacity: 0; transform: translate(-50%, 10px); } }
 @keyframes panelSlideIn { from { opacity: 0; top: 10px; } to { opacity: 1; top: 0; } }
 @keyframes titlePop { from { opacity: 0; transform: scale(0.8) rotate(-3deg); } to { opacity: 1; transform: none; } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @keyframes sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
-@keyframes bob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-4px) scaleY(1.04); } }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }

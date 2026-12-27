@@ -30,6 +30,15 @@ export function isFrontEdge(grid, tile) {
 }
 
 /**
+ * Vrai si le dessous rocheux de la case s'arrête sur ce côté (aucun voisin au bord avant)
+ * @param {number} dc : -1 (gauche) ou 1 (droite)
+ */
+export function hasOpenSide(grid, tile, dc) {
+    const c = tile.col + dc;
+    return !isActive(grid, c, tile.row) || !isFrontEdge(grid, grid.tiles[tile.row][c]);
+}
+
+/**
  * Calcule le profil du dessous de l'île (plus profond vers le centre) :
  * grid.underDepths[u] = profondeur à la frontière de colonne u, tile.depth = pointe sous la case.
  * @param {Grid} grid : Grille à préparer
