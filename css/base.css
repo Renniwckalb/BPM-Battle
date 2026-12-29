@@ -59,6 +59,9 @@
     --color-cell-reachable: rgba(243, 229, 194, 0.7);
     --color-cell-attacked: rgba(180, 108, 120, 0.85);
     --color-cell-selected: rgba(255, 255, 255, 0.4);
+    --color-cell-fall: rgba(236, 132, 58, 0.85);   /* Déplacement avec chute : on y perd des cœurs */
+    --color-damage: #FFF3B0;
+    --color-damage-outline: #4B2A40;
     --color-highlight: #EAE178;
 
     /* Types de cases (voir js/data/tileTypes.js) : dessus, clair, sombre, liseré des flancs */
@@ -71,8 +74,11 @@
     --radius: 10px;
     --radius-sm: 7px;
     --border: 3px;
-    --font-display: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
-    --font-body: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+    /* Fredoka ne contient que les chiffres (voir index.html) : les lettres viennent de Pixelify Sans */
+    --font-display: 'Fredoka', 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
+    /* Touches du clavier : en Pixelify Sans, Z se lit 2 et E se lit 3 */
+    --font-key: 'Trebuchet MS', system-ui, sans-serif;
+    --font-body: 'Fredoka', 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
     --drop: 0 4px 0 var(--plum-dark);
     --drop-soft: 0 10px 24px rgba(6, 8, 24, 0.45);
 }

@@ -1,65 +1,114 @@
 // --- BOÎTE DE TEXTE DU TUTORIEL ---
-// Consigne de l'étape et mise en évidence des éléments HTML concernés (le canvas : js/render/tutorialOverlay.js).
+// Consigne de l'étape, avancement, et mise en avant des éléments HTML (le canvas : js/render/tutorialOverlay.js).
+//
+// Les textes (js/data/lang/) acceptent deux notations :
+//   {mouvement}      : nom du bouton d'action, suivi de sa touche sur PC
+//   [Touche|Clique]  : premier mot au doigt, second à la souris
 
 import { DOM } from './dom.js';
-import { getText } from './lang.js';
+import { getText, hasText } from './lang.js';
+import { formatKey } from './optionsMenu.js';
+import { getKey } from '../core/keybinds.js';
+import { isTouch } from '../core/inputDevice.js';
 
 /**
- * Met à jour le texte du tutoriel et met en surbrillance les éléments d'interface correspondants
- * @param {number} stepNumber : Numéro de l'étape actuelle
- * @param {number} [p1Energy=0] : Énergie actuelle du joueur 1
- * @param {boolean} [isFail=false] : Indique si le joueur s'est trompé d'action
+ * Affiche un texte de tutoriel en remplaçant ses notations (voir en tête de fichier)
+ * @param {HTMLElement} el : Élément à remplir
+ * @param {string} text : Texte
  */
-export function updateTutorialStep(stepNumber, p1Energy = 0, isFail = false) {
-    if ((stepNumber > 0 && stepNumber <= 15) || (stepNumber >= 20 && stepNumber <= 25)) {
-        // Pas de message d'erreur pour cette étape : on réaffiche la consigne plutôt que la clé brute
-        const failKey = `tut_fail_${stepNumber}`;
-        const textKey = isFail && getText(failKey) !== failKey ? failKey : `tut_${stepNumber}`;
-        DOM.tutorialMessage.innerText = getText(textKey);
+export function renderRichText(el, text) {
+    el.replaceChildren();
+    let last = 0;
+    for (const match of text.matchAll(/\{(\w+)\}|\[([^|\]]*)\|([^\]]*)\]/g)) {
+        el.append(text.slice(last, match.index));
+        last = match.index + match[0].length;
+        const [, action, touchText, mouseText] = match;
+        if (!action) {
+            el.append(isTouch() ? touchText : mouseText);
+            continue;
+        }
+        const button = DOM.boutons.find(btn => btn.dataset.action === action);
+        const name = document.createElement("span");
+        name.className = "tut-action";
+        const label = document.createElement("b");
+        label.textContent = getText(button.querySelector(".action-label").dataset.i18n);
+        name.append(label);
+        if (!isTouch()) {
+            const key = document.createElement("kbd");
+            key.textContent = formatKey(getKey(action));
+            name.append(key);
+        }
+        el.append(name);
     }
+    el.append(text.slice(last));
+}
 
-    const hearts = [DOM.heartsP1Container, DOM.heartsP2Container];
-    const energies = [DOM.energyP1Container, DOM.energyP2Container];
-    [...hearts, ...energies].forEach(el => el.classList.remove("highlight-ui"));
-    DOM.boutons.forEach(btn => btn.classList.remove("btn-tutorial-highlight"));
-    window.highlightBpmQueue = false;
+/**
+ * Texte d'une étape selon la situation, du plus précis au plus général
+ * @param {{key: string, phase: string, action: string|null}} state : Voir showTutorial
+ * @return {string} Texte
+ */
+function getMessage({ key, phase, action }) {
+    if (phase === "success") return getText("tut_success");
+    if (phase === "wait") return getText("tut_wait_boom");
+    const family = action?.startsWith("attaque") ? "attaque" : action;
+    // Recharger se joue n'importe où : le texte _aim de l'étape, qui désigne une case, ne convient pas
+    if (phase === "aim" && action === "recharge") return getText("tut_aim_recharge");
+    const candidates = {
+        fail: action ? [`${key}_fail`, `${key}_aim`, `tut_aim_${family}`] : [`${key}_fail`],
+        aim: [`${key}_aim`, `tut_aim_${family}`]
+    }[phase] || [];
+    return getText(candidates.find(hasText) || key);
+}
 
-    switch (stepNumber) {
-        case 5:
-            hearts.forEach(el => el.classList.add("highlight-ui"));
-            break;
-        case 6:
-            energies.forEach(el => el.classList.add("highlight-ui"));
-            break;
-        case 7:
-            DOM.boutons.forEach(btn => btn.classList.add("btn-tutorial-highlight"));
-            break;
-        case 9:
-        case 22:
-            DOM.btnMove.classList.add("btn-tutorial-highlight");
-            break;
-        case 10:
-        case 12:
-        case 23:
-            DOM.btnRecharge.classList.add("btn-tutorial-highlight");
-            break;
-        case 11:
-        case 13:
-            energies.forEach(el => el.classList.add("highlight-ui"));
-            DOM.btnAttack.classList.add("btn-tutorial-highlight");
-            break;
-        case 14:
-            if (p1Energy < 3) DOM.btnRecharge.classList.add("btn-tutorial-highlight");
-            else DOM.btnSpecial.classList.add("btn-tutorial-highlight");
-            energies.forEach(el => el.classList.add("highlight-ui"));
-            break;
-        case 24:
-            energies.forEach(el => el.classList.add("highlight-ui"));
-            DOM.btnAttack.classList.add("btn-tutorial-highlight");
-            window.highlightBpmQueue = true;
-            break;
-        case 25:
-            window.highlightBpmQueue = true;
-            break;
-    }
+/**
+ * Affiche une étape du tutoriel
+ * @param {Object} state
+ * @param {string} state.key : Clé du texte de l'étape
+ * @param {string} state.phase : "" (consigne), "aim" (action choisie), "fail", "wait" (attente du BOOM) ou "success"
+ * @param {string|null} state.action : Action choisie
+ * @param {number} state.index : Numéro de l'étape
+ * @param {number} state.total : Nombre d'étapes
+ * @param {boolean} state.info : Simple message, un appui passe à la suite
+ * @param {string|null} state.button : Bouton d'action à mettre en avant
+ * @param {string|null} state.hud : Panneaux à mettre en avant ("hearts" ou "energy")
+ */
+export function showTutorial(state) {
+    DOM.tutorialBox.hidden = false;
+    DOM.tutorialBox.dataset.phase = state.phase;
+    renderRichText(DOM.tutorialMessage, getMessage(state));
+    renderRichText(DOM.tutorialNext, state.info ? getText("tut_continue") : "");
+
+    DOM.tutorialSteps.replaceChildren(...Array.from({ length: state.total }, (_, i) => {
+        const pip = document.createElement("i");
+        const done = i < state.index || (i === state.index && state.phase === "success");
+        pip.className = done ? "done" : i === state.index ? "current" : "";
+        return pip;
+    }));
+
+    highlight(state.button, state.hud);
+}
+
+/** Cache la boîte et retire toutes les mises en avant */
+export function hideTutorial() {
+    DOM.tutorialBox.hidden = true;
+    highlight(null, null);
+}
+
+/** Secoue la boîte : la dernière action ne convient pas */
+export function shakeTutorial() {
+    DOM.tutorialBox.classList.remove("shake");
+    void DOM.tutorialBox.offsetWidth;   // Relance l'animation
+    DOM.tutorialBox.classList.add("shake");
+}
+
+/**
+ * Met en avant un bouton d'action et des panneaux
+ * @param {string|null} action : Bouton d'action
+ * @param {string|null} hud : "hearts" ou "energy"
+ */
+function highlight(action, hud) {
+    DOM.boutons.forEach(btn => btn.classList.toggle("btn-tutorial-highlight", btn.dataset.action === action));
+    [DOM.heartsP1Container, DOM.heartsP2Container].forEach(el => el.classList.toggle("highlight-ui", hud === "hearts"));
+    [DOM.energyP1Container, DOM.energyP2Container].forEach(el => el.classList.toggle("highlight-ui", hud === "energy"));
 }

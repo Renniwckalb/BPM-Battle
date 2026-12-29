@@ -37,6 +37,13 @@ export function getText(key) {
 }
 
 /**
+ * Indique si un texte existe dans la langue active
+ * @param {string} key : Clé de traduction
+ * @return {boolean} Vrai si le texte existe
+ */
+export const hasText = key => Object.hasOwn(translations[currentLang], key);
+
+/**
  * Traduit une description lue par les lecteurs d'écran (aria-label)
  * @param {HTMLElement} el : Élément dont data-i18n-label contient une ou plusieurs clés, séparées par des espaces
  */

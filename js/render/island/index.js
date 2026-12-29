@@ -17,7 +17,7 @@ import { ISLAND, isFrontEdge } from './geometry.js';
 import { spritesReady, densityStep } from '../sprites.js';
 import { drawFront, drawTop } from './tileFaces.js';
 import { drawTileSprite } from './tileSprites.js';
-import { drawTileState } from './tileState.js';
+import { drawTileState, drawDamageLabels } from './tileState.js';
 import { drawAura, drawFlag } from './ambiance.js';
 
 /**
@@ -103,5 +103,6 @@ export function drawIsland(ctx, grid, entities = []) {
             if (row === r) e.draw(ctx);
         });
     }
+    drawDamageLabels(ctx, grid);
     ctx.restore();
 }

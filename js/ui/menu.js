@@ -1,10 +1,11 @@
 import { DOM } from './dom.js';
 import * as Network from '../systems/network.js';
 import { updateConfig } from '../core/config.js';
-import { GamePresets } from '../data/presets.js';
 import { setupLangMenu } from './langMenu.js';
 import { setupMultiplayerMenu } from './multiplayerMenu.js';
+import { setupOptionsMenu } from './optionsMenu.js';
 import { setupPersonalization } from './personalization.js';
+import { refreshTutorialMenu, setupTutorialMenu } from './tutorialMenu.js';
 import { setupRulesSettings, getSettingsFromUI } from './rulesSettings.js';
 
 /**
@@ -59,7 +60,17 @@ export function setupMenu(engine) {
     // Bouton tutoriel de l'écran d'accueil
     DOM.btnTutorial.addEventListener("click", () => {
         DOM.menuBase.hidden = true;
+        refreshTutorialMenu();
         DOM.menuTutorial.hidden = false;
+    });
+
+    // Paramètres (js/ui/optionsMenu.js)
+    const options = setupOptionsMenu({
+        onClose: () => { DOM.menuBase.hidden = false; }
+    });
+    DOM.btnOptions.addEventListener("click", () => {
+        DOM.menuBase.hidden = true;
+        options.open();
     });
 
     // Bouton retour du sous-menu tutoriel
@@ -68,19 +79,9 @@ export function setupMenu(engine) {
         DOM.menuBase.hidden = false;
     });
 
-    // Lancement du tutoriel de base
-    DOM.btnTutBase.addEventListener("click", () => {
-        updateConfig(GamePresets.classique);
-        engine.resetGame();
-        engine.startGame("tutorial", "p1");
-    });
-
-    // Lancement du tutoriel BPM
-    DOM.btnTutBpm.addEventListener("click", () => {
-        updateConfig(GamePresets.bpmTutoriel);
-        engine.resetGame();
-        engine.startGame("tutorial_bpm", "p1");
-    });
+    // Leçons du tutoriel (js/ui/tutorialMenu.js)
+    setupTutorialMenu(id => engine.startLesson(id));
+    DOM.btnTutorialQuit.addEventListener("click", () => engine.returnToMainMenu("tutorial"));
 
     // --- LANGUES (js/ui/langMenu.js) ET MULTIJOUEUR (js/ui/multiplayerMenu.js) ---
     setupLangMenu();
@@ -106,7 +107,7 @@ export function setupMenu(engine) {
                 engine.returnToMainMenu("multiplayer");
             }, 100);
         } else {
-            engine.returnToMainMenu("base");
+            engine.returnToMainMenu(engine.gameMode === "tutorial" ? "tutorial" : "base");
         }
     });
 

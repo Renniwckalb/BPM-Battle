@@ -16,8 +16,11 @@ export default class Tile {
         this.occupant = null;     // Pointeur player
         this.isAttacked = false;  // Annimation d'attaque
         this.isReachable = false;  // Déplacement possible
+        this.fallDamage = 0;       // Cœurs perdus en se déplaçant ici (chute)
         this.isTargetable = false; // Cible possible d'une attaque
         this.isAimed = false;      // Zone visée (survol)
+        this.aimDamage = 0;        // Dégâts de l'attaque visée sur cette case
+        this.isThreatened = false; // Frappée au prochain tour (attaque sur plusieurs tours)
         this.flashTimer = null;
     }
 }

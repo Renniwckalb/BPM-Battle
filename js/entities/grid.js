@@ -163,8 +163,9 @@ export default class Grid {
      * @param {Player} player : Joueur souhaitant se déplacer
      */
     highlightValidMoves(player) {
-        const reachable = SpecialRules.getReachableCoords(player);
+        const reachable = SpecialRules.getReachableCells(player);
         this.markTiles("isReachable", t => reachable.has(`${t.col},${t.row}`));
+        this.markTiles("fallDamage", t => reachable.get(`${t.col},${t.row}`)?.damage || 0);
     }
 
     /**
@@ -176,11 +177,21 @@ export default class Grid {
 
     /**
      * Marque la zone visée (survol pendant une attaque) ; liste vide pour l'effacer.
-     * @param {Array<{col: number, row: number}>} cells : Cases visées
+     * @param {Array<{col: number, row: number, damage: number}>} cells : Cases visées
      */
     aimAt(cells) {
+        const damages = new Map(cells.map(t => [`${t.col},${t.row}`, t.damage]));
+        this.markTiles("isAimed", t => t.active && damages.has(`${t.col},${t.row}`));
+        this.markTiles("aimDamage", t => damages.get(`${t.col},${t.row}`) || 0);
+    }
+
+    /**
+     * Marque les cases frappées au prochain tour (attaques sur plusieurs tours) ; liste vide pour effacer.
+     * @param {Array<{col: number, row: number}>} cells : Cases menacées
+     */
+    markThreats(cells) {
         const keys = new Set(cells.map(t => `${t.col},${t.row}`));
-        this.markTiles("isAimed", t => t.active && keys.has(`${t.col},${t.row}`));
+        this.markTiles("isThreatened", t => t.active && keys.has(`${t.col},${t.row}`));
     }
 
     /**
@@ -191,9 +202,9 @@ export default class Grid {
     }
 
     /**
-     * Applique un indicateur booléen à chaque case selon un prédicat.
+     * Applique un indicateur à chaque case.
      * @param {string} flag : Nom de l'indicateur (propriété de Tile)
-     * @param {function(Tile): boolean} test : Prédicat
+     * @param {function(Tile): (boolean|number)} test : Valeur de l'indicateur pour une case
      */
     markTiles(flag, test) {
         this.tiles.forEach(row => row.forEach(tile => { tile[flag] = test(tile); }));

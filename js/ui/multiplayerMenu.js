@@ -39,7 +39,7 @@ export function setupMultiplayerMenu(engine) {
                 Network.sendData({ 
                     type: "config", 
                     settings: GameConfig,
-                    p1Special: profile.attack,
+                    p1Specials: profile.attacks,
                     p1Appearance: profile.appearance
                 });
                 

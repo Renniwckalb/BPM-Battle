@@ -1,9 +1,43 @@
+// --- SONS DU JEU ---
+// Fichiers créés avec jsfxr (npm run sounds, réglages dans tools/sounds/sounds.mjs) et joués par Web Audio.
+// Ajouter un son = le définir dans sounds.mjs, l'ajouter à SOUNDS et à service-worker.js, puis appeler play("nom").
+
+import { getEffectPower, onEffectsChange } from '../core/effectSettings.js';
+
+const SOUNDS = ["tic", "boom", "charge", "move", "strike", "hurt", "death", "success", "whoosh"];
+const FOLDER = "./assets/sounds/";
+const HEADROOM = 0.72;      // Marge pour que plusieurs sons joués ensemble ne saturent pas
+const CHARGE_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];   // Ré majeur pentatonique, en demi-tons (ré, mi, fa#, la, si...)
+const MERGE_DELAY = 0.03;   // Même son demandé deux fois au même instant (les deux joueurs agissent) : joué une fois (s)
+
 export default class AudioManager {
     /**
-     * Initialise le gestionnaire audio sans contexte actif
+     * Charge les sons. Ils ne peuvent être joués qu'après un geste du joueur (voir init).
      */
     constructor() {
         this.ctx = null;
+        this.output = null;     // Volume général, par lequel passent tous les sons
+        this.buffers = {};      // Nom → son prêt à jouer
+        this.lastPlayed = {};   // Nom → instant du dernier départ
+        onEffectsChange(() => this.applyVolume());
+        this.ready = this.load();
+    }
+
+    /**
+     * Télécharge et décode tous les sons. Un son manquant reste muet, sans bloquer le jeu.
+     */
+    async load() {
+        // Décodage possible sans attendre un geste du joueur, contrairement à la lecture
+        const decoder = new OfflineAudioContext(1, 1, 44100);
+        await Promise.all(SOUNDS.map(async name => {
+            try {
+                const response = await fetch(`${FOLDER}${name}.wav`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                this.buffers[name] = await decoder.decodeAudioData(await response.arrayBuffer());
+            } catch (e) {
+                console.warn(`Son "${name}" indisponible.`, e);
+            }
+        }));
     }
 
     /**
@@ -12,8 +46,18 @@ export default class AudioManager {
     init() {
         if (!this.ctx) {
             this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            this.output = this.ctx.createGain();
+            this.output.connect(this.ctx.destination);
+            this.applyVolume();
         }
         this.resume();
+    }
+
+    /**
+     * Applique le volume choisi (au carré : l'oreille entend alors un réglage régulier)
+     */
+    applyVolume() {
+        if (this.output) this.output.gain.value = HEADROOM * getEffectPower("sound") ** 2;
     }
 
     /**
@@ -22,44 +66,33 @@ export default class AudioManager {
     resume() {
         if (this.ctx.state !== 'running') this.ctx.resume().catch(() => { /* on retentera au prochain geste */ });
     }
-    
+
     /**
-     * Génère et joue un son synthétique
-     * @param {number} frequency : Fréquence en Hertz
-     * @param {string} type : Type d'onde ("sine", "square", "triangle", "sawtooth")
-     * @param {number} duration : Durée en secondes
-     * @param {number} vol : Volume initial (entre 0 et 1)
+     * Joue un son
+     * @param {string} name : Nom du son (voir SOUNDS)
+     * @param {number} [rate=1] : Vitesse de lecture (2 = une octave plus aigu)
      */
-    playTone(frequency, type, duration, vol) {
-        if (!this.ctx) return;
+    play(name, rate = 1) {
+        const buffer = this.buffers[name];
+        if (!this.ctx || !buffer) return;
         this.resume();
+        const now = this.ctx.currentTime;
+        if (now - this.lastPlayed[name] < MERGE_DELAY) return;
+        this.lastPlayed[name] = now;
 
-        const oscillator = this.ctx.createOscillator();
-        const gainNode = this.ctx.createGain();
-
-        oscillator.type = type;
-        oscillator.frequency.setValueAtTime(frequency, this.ctx.currentTime);
-        gainNode.gain.setValueAtTime(vol, this.ctx.currentTime);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
-
-        oscillator.connect(gainNode);
-        gainNode.connect(this.ctx.destination);
-
-        oscillator.start();
-        oscillator.stop(this.ctx.currentTime + duration);
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.playbackRate.value = rate;
+        source.connect(this.output);
+        source.start();
     }
 
     /**
-     * Joue le son court de préparation du rythme (Tic)
+     * Recharge : une note plus haut dans la gamme à chaque énergie (mêmes notes que les autres sons)
+     * @param {number} energy : Énergie après la recharge
      */
-    playTic() {
-        this.playTone(800, 'sine', 0.1, 0.5);
-    }
-
-    /**
-     * Joue le son du 3e temps, celui où les actions sont validées (Boom)
-     */
-    playBoom() {
-        this.playTone(200, 'square', 0.3, 0.7);
+    playCharge(energy) {
+        const step = CHARGE_STEPS[Math.max(0, Math.min(energy, CHARGE_STEPS.length) - 1)];
+        this.play("charge", Math.pow(2, step / 12));
     }
 }

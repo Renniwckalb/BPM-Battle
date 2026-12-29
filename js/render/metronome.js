@@ -76,7 +76,7 @@ export function drawMetronome(ctx, { x, y, beat, vertical = false, label }) {
     }
 
     if (label) {
-        ctx.font = "600 13px 'Pixelify Sans', sans-serif";
+        ctx.font = "600 13px 'Fredoka', 'Pixelify Sans', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "top";
         ctx.lineWidth = 3;

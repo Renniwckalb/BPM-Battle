@@ -3,10 +3,12 @@ export const GameConfig = {
     MAX_HP: 3,
     COST_NORMAL_ATTACK: 1,
     COST_SPECIAL_ATTACK: 3,
+    COST_ULTIMATE: 6,
     MODE_BPM: false,
     BPM_TEMPO: 1000,     // Temps en millisecondes
     BPM_QUEUE_SIZE: 2,    // Délai avant impact
     LIMITED_MOVE_RANGE: false,
+    FALL_DAMAGE: true,    // Descendre de 2 niveaux ou plus en un tour blesse
     MAP_LAYOUT: 'classicLayout'
 };
 
@@ -45,6 +47,9 @@ export const ThemeColors = {
     get GRID_P1() { return this.get('--color-grid-p1', '#8FB34A'); },
     get GRID_P2() { return this.get('--color-grid-p2', '#C4707E'); },
     get REACHABLE() { return this.get('--color-cell-reachable', 'rgba(243, 229, 194, 0.7)'); },
+    get FALL() { return this.get('--color-cell-fall', 'rgba(236, 132, 58, 0.85)'); },
+    get DAMAGE() { return this.get('--color-damage', '#FFF3B0'); },
+    get DAMAGE_OUTLINE() { return this.get('--color-damage-outline', '#4B2A40'); },
     get ATTACKED() { return this.get('--color-cell-attacked', 'rgba(180, 108, 120, 0.85)'); },
     get SELECTED() { return this.get('--color-cell-selected', 'rgba(255, 255, 255, 0.35)'); },
     get BG() { return this.get('--color-bg', '#141B3A'); },

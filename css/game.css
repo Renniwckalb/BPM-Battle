@@ -11,13 +11,13 @@
     stroke-linejoin: round;
 }
 
-/* --- Barre d'actions (planche en bois + 4 boutons) --- */
+/* --- Barre d'actions (planche en bois + 6 boutons) --- */
 .action-bar {
     position: absolute;
     bottom: max(12px, env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
-    width: min(100% - 16px, 560px);
+    width: min(100% - 16px, 740px);
     z-index: 10;
     display: flex;
     align-items: stretch;
@@ -30,6 +30,7 @@
 }
 
 .btn-action {
+    position: relative;
     flex: 1;
     min-width: 0;
     display: flex;
@@ -45,6 +46,7 @@
     box-shadow: inset 0 -4px 0 #DCB98A, 0 3px 0 var(--plum);
     cursor: pointer;
     user-select: none;
+    touch-action: manipulation;   /* Double appui : pas de zoom du navigateur */
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.1s, background-color 0.1s, box-shadow 0.1s;
 }
@@ -58,6 +60,9 @@
     background: #C0D470;
     box-shadow: inset 0 -3px 0 #7E9A45, 0 1px 0 var(--plum);
 }
+.btn-action.actif .action-icon { animation: icon-pop 0.28s cubic-bezier(.2, 1.6, .4, 1); }
+/* Recharge choisie : le bouton respire, un second appui la valide */
+.btn-action.actif[data-action="recharge"] { animation: hud-glow 1s ease-in-out infinite; }
 .btn-action.disabled {
     color: #8C7F86;
     background: #CFC6B4;
@@ -72,6 +77,27 @@
     animation: hud-glow 1.4s ease-in-out infinite;
 }
 
+/* Touche du clavier : seulement à la souris (js/core/inputDevice.js), inutile au doigt */
+.key-hint { display: none; }
+body[data-input="mouse"] .key-hint {
+    display: block;
+    position: absolute;
+    top: 4px;
+    left: 5px;
+    min-width: 18px;
+    padding: 2px 4px 3px;
+    font-family: var(--font-key);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    color: var(--cream-light);
+    background: var(--plum);
+    border-radius: 5px;
+    pointer-events: none;
+}
+.btn-action.disabled .key-hint { opacity: 0.45; }
+
 .action-icon {
     width: clamp(18px, 5.4vw, 26px);
     height: clamp(18px, 5.4vw, 26px);
@@ -81,17 +107,31 @@
 .action-icon-zap        { stroke: #C9A227; }
 .action-icon-sword      { stroke: #A35D6B; }
 .action-icon-sparkles   { stroke: #8A6AA8; }
+.action-icon-sparkles2  { stroke: #4F86B8; }
+.action-icon-star       { stroke: #C9702F; }
 .btn-action.disabled .action-icon { stroke: currentColor; }
 
 .action-label {
     width: 100%;
-    font-size: clamp(10px, 2.7vw, 15px);
+    font-size: clamp(10px, 2.1vw, 15px);
     font-weight: 600;
     line-height: 1;
     text-align: center;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Téléphone en portrait : deux rangées de trois boutons, icône à côté du texte */
+/* Paysage : Spécial 1, Spécial 2 puis Ultime (en portrait, l'ultime reste entre les deux spéciales) */
+@media (orientation: landscape) {
+    .btn-action[data-action="attaque_ultime"] { order: 1; }
+}
+@media (orientation: portrait) and (max-width: 720px) {
+    .action-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 6px; padding: 7px; }
+    .btn-action { flex-direction: row; justify-content: center; gap: 4px; padding: 8px 3px 11px; }
+    .action-icon { width: 17px; height: 17px; }
+    .action-label { width: auto; font-size: clamp(9px, 2.9vw, 14px); }
 }
 
 /* --- Panneaux de stats (cœurs + énergie), bordure à la couleur du joueur --- */
@@ -116,6 +156,9 @@
 /* Pendant le tutoriel, la boîte de texte occupe le haut de l'écran : le panneau adverse passe dessous */
 body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(12px, env(safe-area-inset-top)) + 130px); }
 .player-stats { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 92px); }
+@media (orientation: portrait) and (max-width: 720px) {
+    .player-stats { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 114px); }
+}
 
 .stat-group {
     display: flex;
@@ -165,6 +208,9 @@ body[data-action="recharge"]::after {
 }
 @keyframes tap-anywhere { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
 
+/* Énergie gagnée : le compteur saute */
+.stat-energy.gain { animation: energy-gain 0.4s cubic-bezier(.2, 1.6, .4, 1); }
+
 /* Perte d'un cœur : petit rebond du panneau */
 .stats-container.hit { animation: hud-hit 0.35s ease-out; }
 
@@ -175,6 +221,10 @@ body[data-action="recharge"]::after {
 @keyframes hud-glow-soft {
     0%, 100% { box-shadow: 0 0 0 2px rgba(234, 225, 120, 0); background-color: transparent; }
     50% { box-shadow: 0 0 16px 2px rgba(234, 225, 120, 0.9); background-color: rgba(234, 225, 120, 0.2); }
+}
+@keyframes icon-pop { from { transform: scale(0.7) rotate(-10deg); } }
+@keyframes energy-gain {
+    40% { transform: scale(1.35); background-color: rgba(234, 225, 120, 0.55); }
 }
 @keyframes hud-hit {
     0%, 100% { transform: none; }
@@ -190,8 +240,8 @@ body[data-action="recharge"]::after {
     top: max(8px, env(safe-area-inset-top));
     left: 50%;
     transform: translateX(-50%);
-    width: min(92%, 480px);
-    padding: 14px 20px 16px;
+    width: min(94%, 540px);
+    padding: 9px 16px 8px;
     font-size: clamp(16px, 4.2vw, 19px);
     font-weight: 500;
     line-height: 1.35;
@@ -206,6 +256,59 @@ body[data-action="recharge"]::after {
     animation: tutorialIn 0.25s ease-out;
 }
 .tutorial-box p { margin: 0; }
+/* Hauteur fixe : les îles ne bougent pas quand la consigne change de longueur */
+.tutorial-text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.8em;
+    text-wrap: balance;
+}
+/* Sans « … pour continuer », la consigne prend aussi la place de cette ligne */
+.tutorial-text:has(+ .tutorial-next:empty) { min-height: calc(2.8em + 18px); }
+.tutorial-next:empty { display: none; }
+.tutorial-next { height: 18px; font-size: 13px; font-weight: 600; color: var(--text-muted); animation: blink 1.6s ease-in-out infinite; }
+.tutorial-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.tutorial-steps { display: flex; gap: 5px; }
+.tutorial-steps i { width: 18px; height: 7px; background: var(--tan); border-radius: 4px; transition: background-color 0.2s; }
+.tutorial-steps i.current { background: var(--butter); box-shadow: 0 0 0 2px var(--plum); }
+.tutorial-steps i.done { background: var(--leaf); }
+.tutorial-quit {
+    padding: 3px 10px 5px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    background: var(--cream);
+    border: 2px solid var(--tan);
+    border-radius: 7px;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.tutorial-quit:hover { color: var(--text); border-color: var(--plum); }
+.tutorial-box[data-phase="success"] { background: #E6F0BF; }
+.tutorial-box[data-phase="success"] #tutorial-message { font-size: 1.2em; font-weight: 700; }
+.tutorial-box[data-phase="fail"] { border-color: var(--danger); }
+.tutorial-box.shake { animation: tutorialShake 0.35s ease-out; }
+/* Nom d'un bouton d'action dans une consigne, avec sa touche sur PC */
+.tut-action { white-space: nowrap; }
+.tut-action b { color: #7A4B8C; }
+.tut-action kbd {
+    margin-left: 5px;
+    padding: 1px 7px 2px;
+    font-family: var(--font-key);
+    font-size: 0.85em;
+    font-weight: 700;
+    color: var(--cream-light);
+    background: var(--plum);
+    border-radius: 5px;
+}
+
+/* Téléphone en portrait : jusqu'à trois lignes de consigne */
+@media (orientation: portrait) and (max-width: 560px) {
+    .tutorial-box { padding: 8px 12px 6px; font-size: 16px; line-height: 1.3; }
+    .tutorial-text { min-height: calc(3.9em - 18px); }
+    .tutorial-text:has(+ .tutorial-next:empty) { min-height: 3.9em; }
+}
 
 /* =========================================================
    ANIMATIONS
@@ -214,6 +317,7 @@ body[data-action="recharge"]::after {
 @keyframes panelIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 /* Boîte centrée par translateX(-50%) : l'animation doit garder ce décalage */
 @keyframes tutorialIn { from { opacity: 0; transform: translate(-50%, 10px); } }
+@keyframes tutorialShake { 25% { transform: translate(calc(-50% - 6px)); } 60% { transform: translate(calc(-50% + 5px)); } }
 @keyframes panelSlideIn { from { opacity: 0; top: 10px; } to { opacity: 1; top: 0; } }
 @keyframes titlePop { from { opacity: 0; transform: scale(0.8) rotate(-3deg); } to { opacity: 1; transform: none; } }
 @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
@@ -236,6 +340,7 @@ body[data-action="recharge"]::after {
 
     #btn-back-menu,
     #btn-back-tut,
+    #btn-back-options,
     #btn-back-multiplayer,
     #btn-back-perso-portrait {
         position: fixed !important;
@@ -254,6 +359,7 @@ body[data-action="recharge"]::after {
 
     #btn-back-menu .icon-portrait,
     #btn-back-tut .icon-portrait,
+    #btn-back-options .icon-portrait,
     #btn-back-multiplayer .icon-portrait,
     #btn-back-perso-portrait .icon-portrait {
         width: 55% !important;
@@ -276,8 +382,25 @@ body[data-action="recharge"]::after {
     body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(8px, env(safe-area-inset-top)) + 78px); }
     .action-bar { bottom: max(8px, env(safe-area-inset-bottom)); padding: 6px; gap: 6px; }
     .btn-action { padding: 5px 4px 7px; }
-    /* Boîte du tutoriel plus large et plus basse : moins de lignes */
-    .tutorial-box { width: min(72%, 640px); padding: 8px 14px 10px; font-size: 15px; }
+    .action-label { font-size: clamp(10px, 1.75vw, 15px); }
+    /* Boîte du tutoriel plus large et plus basse : avancement et bouton Quitter de part et d'autre du texte */
+    .tutorial-box {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        align-items: center;
+        column-gap: 12px;
+        width: min(96%, 720px);
+        padding: 5px 12px 7px;
+        font-size: 15px;
+        line-height: 1.25;
+    }
+    .tutorial-head { display: contents; }
+    .tutorial-steps { order: 1; gap: 3px; }
+    .tutorial-steps i { width: 8px; height: 8px; }
+    .tutorial-text { order: 2; min-height: 2.5em; }
+    .tutorial-quit { order: 3; }
+    .tutorial-next { order: 4; grid-column: 1 / -1; line-height: 1.2; }
+    .tutorial-text:has(+ .tutorial-next:empty) { min-height: calc(2.5em + 18px); }
     .screen-overlay h1 { font-size: clamp(26px, 6vh, 40px); margin-bottom: 12px; }
     .menu-actions { gap: 8px; padding: 14px 18px; }
     .btn-menu { padding: 8px 16px 11px; }

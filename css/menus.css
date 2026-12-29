@@ -348,6 +348,51 @@
 
 #bpm-advanced-settings { width: 100%; }
 
+/* Choix de la carte (js/ui/mapPicker.js) */
+.map-title { margin: 14px 0 6px; font-size: clamp(15px, 4vw, 17px); font-weight: 600; text-align: center; color: var(--text); }
+.map-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; padding: 2px; }
+.map-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+    padding: 9px 2px 8px;
+    font-size: clamp(10px, 2.8vw, 14px);
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--text-muted);
+    background: var(--cream);
+    border: 2px solid var(--wood-light);
+    border-radius: 10px;
+    box-shadow: inset 0 -3px 0 var(--tan);
+    cursor: pointer;
+}
+.map-option:hover { border-color: var(--plum); }
+.map-option.selected {
+    color: var(--text-dark);
+    background: var(--leaf-light);
+    border-color: var(--plum);
+    box-shadow: inset 0 -3px 0 var(--leaf-dark), 0 0 0 2px var(--butter);
+}
+.map-preview {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    align-content: center;
+    width: 48px;
+    height: 48px;
+}
+.map-preview > span { aspect-ratio: 1; }
+.map-cell {
+    background: var(--tile);
+    border: 1px solid var(--plum);
+    border-radius: 2px;
+    /* Relief : la case monte et montre sa tranche */
+    transform: translateY(calc(var(--level) * -3px));
+    box-shadow: 0 calc(var(--level) * 3px) 0 var(--plum);
+}
+
 .settings-scroll-area {
     flex: 1;
     width: 100%;
@@ -426,3 +471,140 @@
 }
 .tab-panel > * { flex-shrink: 0; }
 
+/* =========================================================
+   PARAMÈTRES (js/ui/optionsMenu.js)
+   ========================================================= */
+#menu-options { max-height: calc(100dvh - 32px); }
+.key-help { margin: 0; font-size: 14px; font-weight: 600; text-align: center; color: var(--text-muted); }
+.key-list { display: grid; gap: 4px 22px; width: 100%; }
+.key-row { display: flex; align-items: center; gap: 10px; padding: 4px; }
+.key-label { flex: 1; font-size: clamp(15px, 4vw, 17px); font-weight: 600; color: var(--text); }
+.key-button {
+    min-width: 54px;
+    padding: 8px 12px 11px;
+    font-family: var(--font-key);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--text);
+    background: #FFF8E6;
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius-sm);
+    box-shadow: inset 0 -4px 0 var(--tan);
+    cursor: pointer;
+}
+.key-button:hover { background: var(--cream-light); }
+.key-button.listening { font-family: var(--font-body); font-size: 14px; background: var(--butter); animation: blink 1.2s ease-in-out infinite; }
+@media (orientation: landscape) and (max-height: 620px) {
+    #menu-options { width: min(100%, 640px); }
+    .key-list { grid-template-columns: 1fr 1fr; }
+}
+
+/* Onglet des effets (js/ui/effectsPanel.js) */
+.effects-preview {
+    width: 100%;
+    height: clamp(80px, 16dvh, 130px);
+    background: radial-gradient(ellipse 90px 22px at 50% 86%, var(--leaf-light) 0 98%, transparent), var(--cream);
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius);
+}
+.effect-row label { flex: 0 0 5.4em; }
+.effect-row output { flex: 0 0 3.6em; font-family: var(--font-key); text-align: right; }
+.slider {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 16px;
+    margin: 8px 0;
+    background: linear-gradient(90deg, var(--leaf) var(--fill, 50%), var(--tan) var(--fill, 50%));
+    border: 2px solid var(--plum);
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+.slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 28px;
+    height: 28px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 50%;
+    box-shadow: inset 0 -4px 0 var(--tan);
+}
+.slider::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    background: var(--cream-light);
+    border: var(--border) solid var(--plum);
+    border-radius: 50%;
+    box-shadow: inset 0 -4px 0 var(--tan);
+}
+.slider:focus-visible { outline: 3px solid var(--leaf-light); outline-offset: 5px; }
+/* Téléphone couché : aperçu à gauche, curseurs à droite */
+@media (orientation: landscape) and (max-height: 500px) {
+    #menu-options { gap: 8px; }
+    #menu-options .menu-title { display: none; }
+    #panel-options-effects:not([hidden]) { display: grid; grid-template-columns: 150px 1fr; gap: 0 14px; }
+    .effects-preview { grid-row: 1 / span 3; height: 100%; min-height: 120px; }
+    .effect-row { grid-column: 2; padding: 3px 4px; }
+}
+
+/* =========================================================
+   LEÇONS DU TUTORIEL (js/ui/tutorialMenu.js)
+   ========================================================= */
+.lesson-list { display: grid; gap: 9px; width: 100%; }
+.lesson-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px 12px;
+    text-align: left;
+    color: var(--text);
+    background: var(--cream);
+    border: var(--border) solid var(--plum);
+    border-radius: var(--radius);
+    box-shadow: inset 0 -4px 0 var(--wood-light), var(--drop);
+    cursor: pointer;
+    transition: transform 0.08s, filter 0.15s;
+}
+.lesson-card:hover { filter: brightness(1.05); }
+.lesson-card:active { transform: translateY(3px); }
+.lesson-card.next { background: var(--leaf-light); box-shadow: inset 0 -4px 0 var(--leaf-dark), var(--drop); }
+.lesson-badge {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    font-size: 18px;
+    font-weight: 700;
+    background: #FFF8E6;
+    border: 2px solid var(--plum);
+    border-radius: 50%;
+}
+.lesson-card.done .lesson-badge { font-family: var(--font-key); color: #FFFFFF; background: var(--leaf-dark); }
+.lesson-text { display: grid; gap: 3px; min-width: 0; }
+.lesson-text b { font-size: clamp(16px, 4.2vw, 19px); font-weight: 600; line-height: 1.1; }
+.lesson-text small { font-size: 13px; font-weight: 500; line-height: 1.2; color: var(--text); opacity: 0.8; }
+.lesson-end {
+    max-width: min(90vw, 460px);
+    margin: 0 0 16px;
+    padding: 12px 18px;
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.35;
+    text-align: center;
+    color: var(--text);
+    background: var(--cream-light);
+    border: 2px solid var(--plum);
+    border-radius: 10px;
+}
+@media (orientation: landscape) and (max-height: 620px) {
+    #menu-tutorial { width: min(100%, 700px); }
+    .lesson-list { grid-template-columns: 1fr 1fr; }
+    .lesson-card { padding: 6px 10px 9px; }
+    /* Fin de partie et bilan : boutons côte à côte */
+    #end-screen .end-buttons { flex-direction: row; width: min(100%, 640px); padding: 14px; }
+    .lesson-end { max-width: min(90vw, 600px); margin-bottom: 10px; padding: 8px 16px; font-size: 15px; }
+}

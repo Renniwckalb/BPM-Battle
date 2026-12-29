@@ -1,7 +1,8 @@
 // --- HUD DE COMBAT : cœurs, énergie et barre d'actions ---
 // updateHUD est appelé à chaque image : le DOM n'est modifié que si une valeur a changé.
 
-import { GameConfig } from '../core/config.js';
+import { getActionCost } from '../gameplay/combat.js';
+import { formatHearts } from '../core/hearts.js';
 import { DOM, STATS } from './dom.js';
 
 /** État affiché avant la première mise à jour : force un rafraîchissement complet */
@@ -13,7 +14,8 @@ const EMPTY_STATE = {
     p2Hp: -1,
     p1Color: null,
     p2Color: null,
-    isResolving: null
+    isResolving: null,
+    allowed: undefined
 };
 let lastState = { ...EMPTY_STATE };
 
@@ -32,8 +34,11 @@ export function resetHUDState() {
 function updatePlayerHearts(playerId, hp) {
     const panel = STATS[playerId];
     // Cœurs perdus : affichés vides (contour seul) pour que la perte reste lisible, même à 0 PV
-    panel.heartIcons.forEach((icon, index) => icon.classList.toggle("lost", index >= hp));
-    panel.extra.textContent = "+" + Math.max(0, hp - 3);
+    panel.heartIcons.forEach((icon, index) => {
+        icon.classList.toggle("lost", index >= hp);
+        icon.firstElementChild.setAttribute("href", hp - index === 0.5 ? "#icon-heart-half" : "#icon-heart");
+    });
+    panel.extra.textContent = "+" + formatHearts(Math.max(0, hp - 3));
     panel.extra.hidden = hp <= 3;
 }
 
@@ -54,17 +59,20 @@ function replayAnimation(el, cls) {
  * @param {Player} p1 : Instance du joueur 1
  * @param {Player} p2 : Instance du joueur 2
  * @param {boolean} isResolving : Indique si un tour est en cours de résolution
+ * @param {Set<string>|null} [allowed=null] : Seules actions utilisables (tutoriel), null = toutes
  */
-export function updateHUD(myRole, p1, p2, isResolving) {
+export function updateHUD(myRole, p1, p2, isResolving, allowed = null) {
     // Mise à jour de l'énergie
     let energyChanged = false;
     
     if (lastState.p1Energy !== p1.energy) {
+        if (lastState.p1Energy >= 0 && p1.energy > lastState.p1Energy) replayAnimation(STATS.p1.energy, "gain");
         STATS.p1.energyValue.textContent = String(p1.energy);
         lastState.p1Energy = p1.energy;
         energyChanged = true;
     }
     if (lastState.p2Energy !== p2.energy) {
+        if (lastState.p2Energy >= 0 && p2.energy > lastState.p2Energy) replayAnimation(STATS.p2.energy, "gain");
         STATS.p2.energyValue.textContent = String(p2.energy);
         lastState.p2Energy = p2.energy;
         energyChanged = true;
@@ -108,16 +116,12 @@ export function updateHUD(myRole, p1, p2, isResolving) {
             lastState.isResolving = true;
         }
     } else {
-        if (lastState.isResolving !== false || energyChanged) {
-            DOM.btnMove.classList.remove("disabled");
-            DOM.btnRecharge.classList.remove("disabled");
-            
-            if (myEnergy < GameConfig.COST_NORMAL_ATTACK) DOM.btnAttack.classList.add("disabled");
-            else DOM.btnAttack.classList.remove("disabled");
-            
-            if (myEnergy < GameConfig.COST_SPECIAL_ATTACK) DOM.btnSpecial.classList.add("disabled");
-            else DOM.btnSpecial.classList.remove("disabled");
-            
+        if (lastState.isResolving !== false || energyChanged || lastState.allowed !== allowed) {
+            DOM.boutons.forEach(b => {
+                const { action } = b.dataset;
+                b.classList.toggle("disabled", myEnergy < getActionCost(action) || !!allowed && !allowed.has(action));
+            });
+            lastState.allowed = allowed;
             lastState.isResolving = false;
         }
     }

@@ -2,7 +2,8 @@
 
 import { DOM, STATS } from './dom.js';
 import { getText } from './lang.js';
-import { updateTutorialStep } from './tutorialBox.js';
+import { renderRichText } from './tutorialBox.js';
+import { refreshTutorialMenu } from './tutorialMenu.js';
 
 /**
  * Affiche l'écran de fin de partie avec le résultat (Victoire, Défaite, Égalité)
@@ -12,7 +13,9 @@ import { updateTutorialStep } from './tutorialBox.js';
  */
 export function showGameOver(myRole, p1, p2) {
     DOM.endScreen.hidden = false;
+    [DOM.lessonEnd, DOM.btnNextLesson, DOM.btnPractice].forEach(el => { el.hidden = true; });
     DOM.btnRestart.hidden = false; 
+    DOM.btnMenuPrincipal.innerText = getText("btn_main_menu");
     DOM.rematchWaitingMessage.hidden = true;
     
     if(p1.hp <= 0 && p2.hp <= 0){
@@ -28,8 +31,32 @@ export function showGameOver(myRole, p1, p2) {
 }
 
 /**
+ * Affiche le bilan d'une leçon de tutoriel
+ * @param {string} id : Identifiant de la leçon
+ * @param {Object} actions
+ * @param {Function} [actions.onNext] : Lance la leçon suivante (absente après la dernière)
+ * @param {Function} actions.onPractice : Lance un combat d'entraînement
+ */
+export function showLessonEnd(id, { onNext, onPractice }) {
+    DOM.endScreen.hidden = false;
+    DOM.btnRestart.hidden = true;
+    DOM.rematchWaitingMessage.hidden = true;
+    DOM.endMessage.innerText = getText("lesson_done");
+    DOM.lessonEnd.hidden = false;
+    renderRichText(DOM.lessonEnd, getText(`tut_${id}_end`));
+    DOM.btnNextLesson.hidden = !onNext;
+    DOM.btnNextLesson.onclick = onNext || null;
+    DOM.btnMenuPrincipal.innerText = getText("tutorial_title");   // Ramène à la liste des leçons
+    DOM.btnPractice.hidden = false;
+    DOM.btnPractice.onclick = () => {
+        DOM.endScreen.hidden = true;
+        onPractice();
+    };
+}
+
+/**
  * Masque l'écran de jeu ou de fin et affiche le menu principal
- * @param {string} [targetMenu="base"] : Sous-menu à ouvrir ("base" ou "multiplayer")
+ * @param {string} [targetMenu="base"] : Sous-menu à ouvrir ("base", "multiplayer" ou "tutorial")
  */
 export function showMainMenu(targetMenu = "base") {
     DOM.endScreen.hidden = true;
@@ -40,11 +67,15 @@ export function showMainMenu(targetMenu = "base") {
     DOM.menuMultiplayer.hidden = true;
     DOM.menuSettings.hidden = true;
     DOM.menuTutorial.hidden = true;
+    DOM.menuOptions.hidden = true;
     if (DOM.menuPersonalization) DOM.menuPersonalization.hidden = true;
     
     // Afficher
     if (targetMenu === "multiplayer") {
         DOM.menuMultiplayer.hidden = false;
+    } else if (targetMenu === "tutorial") {
+        refreshTutorialMenu();
+        DOM.menuTutorial.hidden = false;
     } else {
         DOM.menuBase.hidden = false;
     }
@@ -54,8 +85,6 @@ export function showMainMenu(targetMenu = "base") {
     DOM.btnAI.hidden = false;
     DOM.btnBackMenu.hidden = true;
     DOM.inputJoin.value = "";
-    DOM.tutorialBox.hidden = true;
-    updateTutorialStep(0, 0);
 }
 
 /**

@@ -1,15 +1,6 @@
 // --- CARTES (forme et relief des îles) ---
 // Ajouter une carte = ajouter une entrée à LayoutPresets ; GameConfig.MAP_LAYOUT choisit celle des parties.
 
-// Carte des tutoriels et de leur combat d'entraînement (les consignes supposent une grille 3x3 d'herbe)
-export const TUTORIAL_MAP = "classicLayout";
-
-// Carte imposée par mode de jeu (mode absent = carte des règles : GameConfig.MAP_LAYOUT)
-export const MODE_MAPS = {
-    tutorial: TUTORIAL_MAP,
-    tutorial_bpm: TUTORIAL_MAP
-};
-
 // Map de jeu
 export const LayoutPresets = {
     classicLayout : generateSquareLayout(3),
@@ -24,12 +15,12 @@ export const LayoutPresets = {
     // Île sur plusieurs niveaux.
     // Format d'une cellule : 0 = vide, n = case d'herbe au niveau n,
     // "type" ou "type:n" = case d'un type (grass, meadow, stone, wood) au niveau n, ou { type, h }
-    terraceLayout : [
-        ["stone:3", "stone:2", 1,        "meadow", "meadow"],
-        ["stone:2", 2,         1,        "grass",  0],
-        [1,         1,         "meadow", 1,        1],
-        ["wood",    1,         2,        "stone:2", "stone:3"],
-        ["wood",    "wood",    1,        0,        "stone:2"]
+    // Un escalier : sol, marche (niveau 2), sommet (niveau 3) au bord d'une chute de 2 niveaux
+    // (aussi la carte de la leçon sur le relief : ses étapes, dans lessons.js, visent des cases précises)
+    stairsLayout : [
+        ["stone:3", "stone:2", 1],
+        ["meadow",  1,         1],
+        [1,         1,         "wood"]
     ]
 };
 

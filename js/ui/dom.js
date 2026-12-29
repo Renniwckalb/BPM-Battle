@@ -28,6 +28,16 @@ export const DOM = {
     mainMenu: document.getElementById("main-menu"),
     menuBase: document.getElementById("menu-base"),
 
+    // Menu des paramètres
+    btnOptions: document.getElementById("btn-options"),
+    menuOptions: document.getElementById("menu-options"),
+    keyList: document.getElementById("key-list"),
+    btnResetKeys: document.getElementById("btn-reset-keys"),
+    effectRows: [...document.querySelectorAll("[data-effect]")],
+    effectsPreview: document.getElementById("effects-preview"),
+    btnResetEffects: document.getElementById("btn-reset-effects"),
+    btnBackOptions: document.getElementById("btn-back-options"),
+
     // Menu multijoueur
     menuMultiplayer: document.getElementById("menu-multiplayer"),
     btnMultiplayer: document.getElementById("btn-multiplayer"),
@@ -46,6 +56,8 @@ export const DOM = {
     avatarPreview: document.getElementById("avatar-preview"),
     appearanceOptions: document.getElementById("appearance-options"),
     attackTypesContainer: document.getElementById("attack-types-container"),
+    attackDescription: document.getElementById("attack-description"),
+    attackTestStatus: document.getElementById("attack-test-status"),
     
     // Menu de création de partie
     menuSettings: document.getElementById("menu-settings"),
@@ -54,6 +66,7 @@ export const DOM = {
     btnPreset2: document.getElementById("btn-preset-2"),
     btnCustomRules: document.getElementById("btn-custom-rules"),
     customRulesContainer: document.getElementById("custom-rules-container"),
+    mapOptions: document.getElementById("map-options"),
     btnAI: document.getElementById("btn-ai"),
 
     // Menu des paramètres de partie
@@ -63,10 +76,14 @@ export const DOM = {
     settingHp: document.getElementById("setting-hp"),
     settingAtk: document.getElementById("setting-atk"),
     settingSpe: document.getElementById("setting-spe"),
+    settingUlt: document.getElementById("setting-ult"),
 
     // Ecran de fin
     endScreen: document.getElementById("end-screen"),
     endMessage: document.getElementById("end-message"),
+    lessonEnd: document.getElementById("lesson-end"),
+    btnNextLesson: document.getElementById("btn-next-lesson"),
+    btnPractice: document.getElementById("btn-practice"),
     btnRestart: document.getElementById("btn-restart"),
     btnMenuPrincipal: document.getElementById("btn-menu-principal"),
     rematchWaitingMessage: document.getElementById("rematch-waiting-message"),
@@ -77,10 +94,6 @@ export const DOM = {
     energyP2Container: STATS.p2.energy,
     heartsP1Container: STATS.p1.hearts,
     heartsP2Container: STATS.p2.hearts,
-    btnMove: actionButtons[0],
-    btnRecharge: actionButtons[1],
-    btnAttack: actionButtons[2],
-    btnSpecial: actionButtons[3],
 
     // Menu de langues
     langMenu: document.getElementById("lang-menu"),
@@ -91,11 +104,13 @@ export const DOM = {
     btnTutorial: document.getElementById("btn-tutorial"),
     tutorialBox: document.getElementById("tutorial-box"),
     tutorialMessage: document.getElementById("tutorial-message"),
+    tutorialNext: document.getElementById("tutorial-next"),
+    tutorialSteps: document.getElementById("tutorial-steps"),
+    btnTutorialQuit: document.getElementById("btn-tutorial-quit"),
 
     // Menu des tutoriels
     menuTutorial: document.getElementById("menu-tutorial"),
-    btnTutBase: document.getElementById("btn-tut-base"),
-    btnTutBpm: document.getElementById("btn-tut-bpm"),
+    lessonList: document.getElementById("lesson-list"),
     btnBackTut: document.getElementById("btn-back-tut"),
 
     // Menu BPM
@@ -106,5 +121,6 @@ export const DOM = {
     bpmQueueDetailedContainer: document.getElementById("setting-queue-detailed-container"),
     
     bpmTempo: document.getElementById("setting-bpm-tempo"),
-    moveRangeCheckbox: document.getElementById("setting-move-range")
+    moveRangeCheckbox: document.getElementById("setting-move-range"),
+    fallDamageCheckbox: document.getElementById("setting-fall-damage")
 };

@@ -28,8 +28,7 @@
     }
     .perso-panel { min-height: min(260px, 42vh); }
     /* L'aperçu (carré) suit la hauteur du panneau sans déborder */
-    .player-avatar-preview,
-    .grid-preview-3x3 {
+    .player-avatar-preview {
         height: min(100%, 240px);
         width: auto;
         max-width: 100%;
@@ -37,8 +36,9 @@
         margin: 0;
     }
     .look-row-title { flex-basis: 90px; }
-    .perso-attack-types { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; }
-    .perso-attack-types .btn-menu { flex: 0 0 auto; }
+    .attack-tester { gap: 6px; }
+    .grid-preview-3x3 { width: min(100%, 240px, 42vh); margin: 0; }
+    .perso-attack-types { display: grid; grid-template-columns: 1fr 1fr; }
 
     /* Création de partie : règles à gauche (défilantes), boutons à droite */
     #menu-settings {

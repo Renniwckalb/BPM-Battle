@@ -1,0 +1,115 @@
+// --- MENU DES PARAMÈTRES ---
+// Deux onglets : touches et effets (js/ui/effectsPanel.js).
+// Touches du clavier : une ligne par action (js/core/keybinds.js). Cliquer sur une touche puis appuyer sur la nouvelle.
+// Affiche aussi la touche de chaque action sur son bouton de combat.
+
+import { DOM } from './dom.js';
+import { getText } from './lang.js';
+import { setupTabs } from './tabs.js';
+import { setupEffectsPanel } from './effectsPanel.js';
+import { isTouch } from '../core/inputDevice.js';
+import { getBindableActions, getKey, onKeysChange, readKey, resetKeys, setKey } from '../core/keybinds.js';
+
+const KEY_SYMBOLS = { arrowup: "↑", arrowdown: "↓", arrowleft: "←", arrowright: "→" };
+
+/**
+ * Nom affiché d'une touche
+ * @param {string} key : Touche
+ * @return {string} Ex : "A", "↑", "Espace"
+ */
+export function formatKey(key) {
+    return key === " " ? getText("key_space") : KEY_SYMBOLS[key] || key.toUpperCase();
+}
+
+/**
+ * Initialise le menu des paramètres
+ * @param {Object} nav
+ * @param {Function} nav.onClose : Appelée à la fermeture du menu
+ * @return {{open: Function}} Contrôle du menu
+ */
+export function setupOptionsMenu({ onClose }) {
+    let listening = null;   // Action dont on attend la nouvelle touche
+
+    // Une ligne par action, avec le nom et l'icône de son bouton de combat
+    const rows = getBindableActions().map(action => {
+        const source = DOM.boutons.find(btn => btn.dataset.action === action);
+        const row = document.createElement("div");
+        row.className = "key-row";
+        const label = document.createElement("span");
+        label.className = "key-label";
+        label.dataset.i18n = source.querySelector(".action-label").dataset.i18n;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "key-button";
+        button.addEventListener("click", () => {
+            listening = listening === action ? null : action;
+            refresh();
+        });
+        row.append(source.querySelector(".action-icon").cloneNode(true), label, button);
+        DOM.keyList.appendChild(row);
+
+        const hint = document.createElement("kbd");
+        hint.className = "key-hint";
+        hint.setAttribute("aria-hidden", "true");
+        source.appendChild(hint);
+        return { action, source, label, button, hint };
+    });
+
+    /** Met à jour les touches du menu et des boutons de combat */
+    function refresh() {
+        rows.forEach(({ action, source, label, button, hint }) => {
+            const key = formatKey(getKey(action));
+            const waiting = listening === action;
+            label.innerText = getText(label.dataset.i18n);
+            button.innerText = waiting ? getText("key_press") : key;
+            button.classList.toggle("listening", waiting);
+            button.setAttribute("aria-label", `${label.innerText} : ${button.innerText}`);
+            hint.innerText = key;
+            source.setAttribute("aria-keyshortcuts", key);
+        });
+    }
+
+    // Capture : la touche choisie ne doit rien déclencher d'autre
+    window.addEventListener("keydown", event => {
+        if (!listening || event.ctrlKey || event.altKey || event.metaKey) return;
+        const key = readKey(event);
+        if (!key && event.key !== "Escape") return;   // Touche réservée : on continue d'attendre
+        event.preventDefault();
+        event.stopPropagation();
+        const action = listening;
+        listening = null;
+        if (key) setKey(action, key);
+        else refresh();
+    }, true);
+
+    const effectsPanel = setupEffectsPanel();
+    const tabs = setupTabs("options", {
+        onChange: name => {
+            listening = null;
+            refresh();
+            DOM.btnResetKeys.hidden = name !== "keys";
+            DOM.btnResetEffects.hidden = name !== "effects";
+            if (name === "effects") effectsPanel.refresh();
+        }
+    });
+
+    onKeysChange(refresh);
+    DOM.btnResetKeys.addEventListener("click", () => {
+        listening = null;
+        resetKeys();
+    });
+    DOM.btnBackOptions.addEventListener("click", () => {
+        listening = null;
+        refresh();
+        DOM.menuOptions.hidden = true;
+        onClose();
+    });
+    refresh();
+
+    return {
+        open() {
+            DOM.menuOptions.hidden = false;
+            tabs.select(isTouch() ? "effects" : "keys");   // Au doigt, les touches du clavier servent peu
+        }
+    };
+}

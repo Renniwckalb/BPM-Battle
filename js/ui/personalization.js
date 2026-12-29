@@ -1,41 +1,31 @@
 // --- MENU DE PERSONNALISATION ---
 // Deux onglets (voir js/ui/tabs.js) :
 //  - "character" : apparence du personnage (js/ui/appearanceEditor.js)
-//  - "attack"    : choix de l'attaque spéciale + aperçu de sa zone sur une petite grille
+//  - "attack"    : choix des deux attaques spéciales, à tester (ainsi que l'ultime) sur un mannequin (js/ui/attackTester.js)
 // Les attaques viennent du registre SpecialAttacks : en ajouter une la fait apparaître ici.
 
 import { DOM } from './dom.js';
 import { getText } from './lang.js';
 import { setupTabs } from './tabs.js';
-import { SpecialAttacks, getAttackCells } from '../data/attacks.js';
+import { SpecialAttacks, normalizeAttacks } from '../data/attacks.js';
 import { loadProfile, saveProfile } from '../core/profile.js';
 import { createAppearanceEditor } from './appearanceEditor.js';
+import { createAttackTester } from './attackTester.js';
 
-/** Taille de la grille d'aperçu des attaques (l'attaque est centrée) */
-const PREVIEW_SIZE = 3;
-const DEFAULT_ATTACK = Object.keys(SpecialAttacks)[0];
+/** Onglet de chaque attaque spéciale → position dans le profil (l'onglet Ultime n'a pas de choix à lui) */
+const SLOTS = { attaque_special: 0, attaque_special2: 1 };
 
 /**
- * Crée le sélecteur d'attaque spéciale (boutons + grille d'aperçu)
- * @param {HTMLElement} buttonsContainer : Conteneur des boutons d'attaque
- * @param {HTMLElement} gridContainer : Conteneur de la grille d'aperçu
- * @return {{get: Function, set: Function}} Contrôle du sélecteur
+ * Crée le sélecteur des deux attaques spéciales : onglets Spécial 1 / Spécial 2 / Ultime, choix et testeur
+ * @return {{get: Function, set: Function, stop: Function}} Contrôle du sélecteur
  */
-function createAttackPicker(buttonsContainer, gridContainer) {
-    let selected = DEFAULT_ATTACK;
-
-    // Grille d'aperçu
-    gridContainer.innerHTML = "";
-    gridContainer.style.setProperty("--preview-size", PREVIEW_SIZE);
-    const cells = Array.from({ length: PREVIEW_SIZE * PREVIEW_SIZE }, () => {
-        const cell = document.createElement("div");
-        cell.className = "grid-cell";
-        gridContainer.appendChild(cell);
-        return cell;
-    });
+function createAttackPicker() {
+    let attacks = normalizeAttacks();
+    let action = "attaque_special";
+    const tester = createAttackTester(DOM.persoGridPreview, DOM.attackTestStatus);
 
     // Un bouton par attaque du registre
-    buttonsContainer.innerHTML = "";
+    DOM.attackTypesContainer.innerHTML = "";
     const buttons = Object.entries(SpecialAttacks).map(([id, attack]) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -43,30 +33,59 @@ function createAttackPicker(buttonsContainer, gridContainer) {
         btn.dataset.attackId = id;
         btn.dataset.i18n = "btn_atk_" + id;
         btn.innerText = getText(btn.dataset.i18n) || attack.name;
-        btn.addEventListener("click", () => set(id));
-        buttonsContainer.appendChild(btn);
+        btn.addEventListener("click", () => choose(id));
+        DOM.attackTypesContainer.appendChild(btn);
         return btn;
     });
 
-    /** Colorie les cases touchées par l'attaque sélectionnée (lancée depuis le centre) */
-    function refresh() {
-        const n = PREVIEW_SIZE, center = Math.floor(n / 2);
-        cells.forEach(c => c.classList.remove("active-atk"));
-        getAttackCells({ type: "attaque_special", id: selected, col: center, row: center }, n, n)
-            .forEach(({ col, row }) => cells[row * n + col].classList.add("active-atk"));
-        buttons.forEach(btn => btn.classList.toggle("inactive", btn.dataset.attackId !== selected));
-    }
-
     /**
-     * Sélectionne une attaque (attaque par défaut si l'identifiant est inconnu)
+     * Change l'attaque de l'onglet affiché. Si l'autre bouton l'utilise déjà, les deux sont échangées.
      * @param {string} id : Identifiant de l'attaque
      */
-    function set(id) {
-        selected = SpecialAttacks[id] ? id : DEFAULT_ATTACK;
+    function choose(id) {
+        const slot = SLOTS[action];
+        if (attacks[1 - slot] === id) attacks[1 - slot] = attacks[slot];
+        attacks[slot] = id;
         refresh();
     }
 
-    return { get: () => selected, set };
+    /** Met à jour les choix, la description et le testeur */
+    function refresh() {
+        const ultimate = action === "attaque_ultime";
+        const selected = attacks[SLOTS[action]];
+        DOM.attackTypesContainer.hidden = ultimate;
+        // Attaque de l'autre bouton : autre couleur + étiquette, mais cliquable (échange, voir choose)
+        const other = attacks[1 - SLOTS[action]];
+        const otherLabel = getText(SLOTS[action] === 0 ? "action_special2" : "action_special");
+        buttons.forEach(btn => {
+            const taken = btn.dataset.attackId === other;
+            btn.classList.toggle("taken", taken);
+            if (taken) btn.dataset.slot = otherLabel;
+            else delete btn.dataset.slot;
+            btn.classList.toggle("inactive", !taken && btn.dataset.attackId !== selected);
+            btn.setAttribute("aria-pressed", String(btn.dataset.attackId === selected));
+        });
+        // Texte de l'ultime : les deux Triple, Triple (fusion) avec une zone, autre fusion, ou deux attaques indépendantes
+        const isZone = id => !SpecialAttacks[id].turns && !SpecialAttacks[id].damage;
+        const ultimateText = attacks.every(id => SpecialAttacks[id].turns) ? "desc_ult_double"
+            : attacks.includes("triple") && attacks.some(isZone) ? "desc_ult_spread"
+            : attacks.some(id => SpecialAttacks[id].fusion) ? "desc_ult_fusion" : "desc_ult_both";
+        DOM.attackDescription.innerText = ultimate
+            ? `${attacks.map(id => getText("btn_atk_" + id)).join(" + ")}\n${getText(ultimateText)}`
+            : getText("desc_" + selected);
+        tester.show(action, attacks);
+    }
+
+    const tabs = setupTabs("atkslot", { onChange: name => { action = name; refresh(); } });
+
+    return {
+        get: () => [...attacks],
+        set(ids) {
+            attacks = normalizeAttacks(ids);
+            tabs.select("attaque_special");
+        },
+        stop: tester.stop
+    };
 }
 
 /**
@@ -77,10 +96,11 @@ function createAttackPicker(buttonsContainer, gridContainer) {
  */
 export function setupPersonalization({ onClose }) {
     const tabs = setupTabs("perso");
-    const attackPicker = createAttackPicker(DOM.attackTypesContainer, DOM.persoGridPreview);
+    const attackPicker = createAttackPicker();
     const appearanceEditor = createAppearanceEditor(DOM.appearanceOptions, DOM.avatarPreview);
 
     const close = () => {
+        attackPicker.stop();
         DOM.menuPersonalization.hidden = true;
         onClose();
     };
@@ -88,7 +108,7 @@ export function setupPersonalization({ onClose }) {
     DOM.btnBackPersoPortrait.addEventListener("click", close);
     DOM.btnBackPersoLandscape.addEventListener("click", close);
     DOM.btnSavePerso.addEventListener("click", () => {
-        saveProfile({ attack: attackPicker.get(), appearance: appearanceEditor.get() });
+        saveProfile({ attacks: attackPicker.get(), appearance: appearanceEditor.get() });
         close();
     });
 
@@ -98,7 +118,7 @@ export function setupPersonalization({ onClose }) {
             const profile = loadProfile();
             DOM.menuPersonalization.hidden = false;
             tabs.select("character");
-            attackPicker.set(profile.attack);
+            attackPicker.set(profile.attacks);
             appearanceEditor.set(profile.appearance);
         }
     };

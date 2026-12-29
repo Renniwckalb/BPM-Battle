@@ -1,6 +1,7 @@
 // --- MENU DES LANGUES ---
 
 import { DOM } from './dom.js';
+import { setKeysLanguage } from '../core/keybinds.js';
 import { setLanguage, getSavedLanguage, getText, flags } from './lang.js';
 
 /**
@@ -9,6 +10,7 @@ import { setLanguage, getSavedLanguage, getText, flags } from './lang.js';
 export function setupLangMenu() {
     const applyLanguage = lang => {
         setLanguage(lang);
+        setKeysLanguage(lang);   // AZERTY ou QWERTY, tant que le joueur n'a pas choisi ses touches
         DOM.btnLang.innerText = flags[lang];
     };
     applyLanguage(getSavedLanguage());

@@ -3,15 +3,18 @@ import Player from '../entities/player.js';
 import * as Combat from '../gameplay/combat.js';
 import * as UI from '../ui/ui.js';
 import Renderer from '../render/renderer.js';
+import { effects } from '../render/effects.js';
 import * as Network from '../systems/network.js';
 import TurnSync from '../systems/turnSync.js';
 import BpmClock from '../systems/bpmClock.js';
 import TutorialManager from '../gameplay/tutorial.js';
 import { GameConfig, updateConfig, ThemeColors } from './config.js';
 import AudioManager from '../systems/audio.js';
-import { LayoutPresets, MODE_MAPS } from '../data/maps.js';
+import { LayoutPresets } from '../data/maps.js';
+import { LESSONS } from '../data/lessons.js';
 import { SpecialRules } from '../gameplay/rules.js';
 import { loadProfile } from './profile.js';
+import { normalizeAttacks } from '../data/attacks.js';
 
 /**
  * Met en pause l'exécution pendant une durée donnée
@@ -28,7 +31,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function isValidAction(action) {
     if (!action) return false;
     if (action.type === "none" || action.type === "recharge") return true;
-    return ["mouvement", "attaque_normale", "attaque_special"].includes(action.type)
+    if (action.type === "attaque_ultime" && !Array.isArray(action.ids)) return false;
+    return ["mouvement", "attaque_normale", "attaque_special", "attaque_ultime"].includes(action.type)
         && Number.isInteger(action.col) && Number.isInteger(action.row);
 }
 
@@ -69,15 +73,18 @@ export default class GameEngine {
         
         // Mode BPM
         this.audio = new AudioManager();
+        effects.audio = this.audio;
         this.clock = new BpmClock({
-            onTic: () => this.audio.playTic(),
+            onTic: () => this.audio.play("tic"),
             onBoom: () => {
-                this.audio.playBoom();
+                this.audio.play("boom");
                 this.playBpmTurn();
             }
         });
         this.p1ActionQueue = [];
         this.p2ActionQueue = [];
+        this.p1Strikes = [];       // Frappes du joueur 1 qui continuent aux tours suivants
+        this.p2Strikes = [];
         this.currentP1Action = null;
         this.currentP2Action = null;
         this.queueSlideAnim = 0;
@@ -106,26 +113,27 @@ export default class GameEngine {
 
     /**
      * Démarre une partie avec le mode et le rôle spécifiés
-     * @param {string} mode : Mode de jeu ("ai", "pvp", "tutorial", "tutorial_bpm")
+     * @param {string} mode : Mode de jeu ("ai", "pvp", "tutorial")
      * @param {string} role : Rôle du joueur local ("p1" ou "p2")
      * @param {Object} [options]
-     * @param {string} [options.map] : Carte imposée (clé de LayoutPresets), sinon celle du mode (MODE_MAPS) ou des règles.
+     * @param {string} [options.map] : Carte imposée (clé de LayoutPresets), sinon celle des règles.
      *        Conservée pour les revanches, oubliée au retour au menu.
      */
     startGame(mode, role, { map } = {}) {
         this.audio.init();
-        this.mapId = map || MODE_MAPS[mode] || null;
+        this.mapId = map || null;
         // Carte différente de celle affichée : on reconstruit les grilles
         if (this.gridPlayer1.layout !== this.currentLayout) this.resetGame();
         this.gameMode = mode;
         this.myRole = role;
+        effects.localPlayer = role === "p2" ? this.p2 : this.p1;
 
         if (role === "p1") {
             const profile = loadProfile();
-            this.p1.specialAttack = profile.attack;
+            this.p1.specialAttacks = profile.attacks;
             this.p1.setAppearance(profile.appearance);
             if (mode !== "pvp") {
-                this.p2.specialAttack = "col";
+                this.p2.specialAttacks = normalizeAttacks();
                 this.p2.setAppearance(GameEngine.defaultAppearance("p2"));
             }
         }
@@ -133,17 +141,25 @@ export default class GameEngine {
         // Réinitialisation des Ticks de synchronisation
         this.resetTicks();
 
-        if (mode.startsWith("tutorial")) {
-            this.tutorial.start(mode);
-        }
-        
-        if ((GameConfig.MODE_BPM && mode !== "tutorial") || mode === "tutorial_bpm") {
-            this.startBpmLoop();
-        }
+        if (GameConfig.MODE_BPM) this.startBpmLoop();
 
         UI.prepareStartGame(this.myRole);
         this.gameState = "playing";
         this.renderer.layoutGrids();
+    }
+
+    /**
+     * Démarre une leçon du tutoriel
+     * @param {string} id : Identifiant de la leçon (js/data/lessons.js)
+     */
+    startLesson(id) {
+        const lesson = LESSONS.find(l => l.id === id);
+        updateConfig(lesson.rules);
+        this.resetGame();
+        UI.DOM.endScreen.hidden = true;
+        this.startGame("tutorial", "p1", { map: lesson.map });
+        this.tutorial.start(id);
+        this.renderer.layoutGrids();   // Place les îles sous la boîte de texte, qui vient d'apparaître
     }
 
     /**
@@ -158,6 +174,8 @@ export default class GameEngine {
      * Réinitialise les statistiques, les grilles (carte de la partie, voir currentLayout) et l'état du jeu
      */
     resetGame() {
+        this.tutorial.stop();
+        effects.clear();
         const layout = this.currentLayout;
         if (this.gridPlayer1.layout !== layout) {
             this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, layout);
@@ -184,6 +202,10 @@ export default class GameEngine {
         this.p1ActionQueue = Array(GameConfig.BPM_QUEUE_SIZE).fill(null);
         this.p2ActionQueue = Array(GameConfig.BPM_QUEUE_SIZE).fill(null);
         this.queueSlideAnim = 0;
+        this.p1Strikes = [];
+        this.p2Strikes = [];
+        this.gridPlayer1.markThreats([]);
+        this.gridPlayer2.markThreats([]);
 
         // Variables BPM
         this.resetTicks();
@@ -207,7 +229,7 @@ export default class GameEngine {
         this.remoteRematchReady = false;
         this.gameState = "playing";
 
-        if (GameConfig.MODE_BPM && this.gameMode !== "tutorial") {
+        if (GameConfig.MODE_BPM) {
             this.startBpmLoop();
         }
     }
@@ -247,6 +269,7 @@ export default class GameEngine {
             (p2 ? this.gridPlayer1 : this.gridPlayer2).highlightTargets();
         }
         UI.setActionMode(action);
+        this.tutorial.onAction(action);
     }
 
     /**
@@ -254,20 +277,20 @@ export default class GameEngine {
      * @param {Object} myActionChoice : Action validée par le joueur
      */
     submitAction(myActionChoice) {
+        const tutorial = this.gameMode === "tutorial";
+        if (tutorial && !this.tutorial.accept(myActionChoice)) return;   // Le joueur peut réessayer
         this.isResolving = true;
+        if (tutorial && GameConfig.MODE_BPM) {
+            this.currentP2Action = this.tutorial.getOpponentAction(myActionChoice);
+            this.currentP1Action = myActionChoice;   // Avant setAction : la consigne devient « attends le BOOM »
+        }
         this.setAction(null);
         UI.resetActionButtons();
         
-        if (this.gameMode === "tutorial") { 
-            this.tutorial.interceptAction(myActionChoice);
-            this.processTurnActions(myActionChoice, this.p2Action, false).catch(console.error);
-            return;
-        }
-
-        if (this.gameMode === "tutorial_bpm") {
-            this.tutorial.interceptAction(myActionChoice);
-            this.currentP1Action = myActionChoice;
-            this.currentP2Action = this.p2Action;
+        if (tutorial) {
+            if (!GameConfig.MODE_BPM) {
+                this.processTurnActions(myActionChoice, this.tutorial.getOpponentAction(myActionChoice), false).catch(console.error);
+            }
             return;
         }
         
@@ -295,15 +318,15 @@ export default class GameEngine {
             if (this.gameMode === "pvp") return;   // Partie déjà lancée
             updateConfig(data.settings);
             
-            this.p1.specialAttack = data.p1Special || "col";
+            this.p1.specialAttacks = normalizeAttacks(data.p1Specials);
             if (data.p1Appearance) this.p1.setAppearance(data.p1Appearance);
 
             const profile = loadProfile();
-            this.p2.specialAttack = profile.attack;
+            this.p2.specialAttacks = profile.attacks;
             this.p2.setAppearance(profile.appearance);
             Network.sendData({
                 type: "player_info",
-                p2Special: profile.attack,
+                p2Specials: profile.attacks,
                 p2Appearance: profile.appearance
             });
             
@@ -311,8 +334,8 @@ export default class GameEngine {
             this.startGame("pvp", "p2");
         }
         else if (data.type === "player_info") {
-            // Le J1 reçoit et valide l'attaque choisie par le J2
-            this.p2.specialAttack = data.p2Special || "col";
+            // Le J1 reçoit et valide les attaques choisies par le J2
+            this.p2.specialAttacks = normalizeAttacks(data.p2Specials);
             if (data.p2Appearance) this.p2.setAppearance(data.p2Appearance);
         }
         else if (data.type === "rematch") {
@@ -355,7 +378,7 @@ export default class GameEngine {
      * Fait avancer le tutoriel
      */
     advanceTutorial() {
-        if (this.tutorial) this.tutorial.advanceClick();
+        this.tutorial.advanceClick();
     }
 
     /**
@@ -447,8 +470,8 @@ export default class GameEngine {
         }
         this.queueSlideAnim = 1.0;
 
-        Combat.applyBpmAttack(p1IncomingAttack, this.p2, this.gridPlayer2);
-        Combat.applyBpmAttack(p2IncomingAttack, this.p1, this.gridPlayer1);
+        this.p1Strikes = Combat.applyAttack(p1IncomingAttack, this.p1Strikes, this.p2, this.gridPlayer2);
+        this.p2Strikes = Combat.applyAttack(p2IncomingAttack, this.p2Strikes, this.p1, this.gridPlayer1);
 
         await wait(300);
         if (session === this.turnSession) this.finalizeTurnResolution(p1Act);
@@ -463,10 +486,9 @@ export default class GameEngine {
         this.gridPlayer1.selectedRow = -1;
         this.gridPlayer2.selectedCol = -1;
         this.gridPlayer2.selectedRow = -1;
-        if (this.gameMode === "tutorial" || this.gameMode === "tutorial_bpm") {
-            this.tutorial.verifyTurn(p1Act);
-        }
-        if (this.p1.hp <= 0 || this.p2.hp <= 0) {
+        // Une leçon ne se perd pas : c'est elle qui décide de sa fin
+        const tutorial = this.gameMode === "tutorial";
+        if (!tutorial && (this.p1.hp <= 0 || this.p2.hp <= 0)) {
             if (GameConfig.MODE_BPM) this.clock.stop();
             this.gameState = "end";
             UI.showGameOver(this.myRole, this.p1, this.p2);
@@ -476,6 +498,7 @@ export default class GameEngine {
             // Déplacement sélectionné mais pas encore joué (mode BPM) : la portée a pu changer
             if (this.actionActuelle === "mouvement") this.setAction("mouvement");
             this.sync.next();
+            if (tutorial) this.tutorial.verifyTurn(p1Act);
         }
     }
 }

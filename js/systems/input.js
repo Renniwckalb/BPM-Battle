@@ -1,7 +1,8 @@
-import { GameConfig } from '../core/config.js';
 import * as UI from '../ui/ui.js';
 import { SpecialRules } from '../gameplay/rules.js';
-import { getAttackCells } from '../data/attacks.js';
+import { getActionForKey, readKey } from '../core/keybinds.js';
+import { getActionCost } from '../gameplay/combat.js';
+import { buildAttack, getAttackCells } from '../data/attacks.js';
 
 /**
  * Configure les écouteurs d'événements pour les boutons d'action et les clics sur le terrain
@@ -21,24 +22,32 @@ export function setupControls(engine) {
 
             // Introduction du tutoriel : l'appui (pointerdown) l'a déjà fait avancer, sauf au clavier (detail = 0)
             if (e.detail && introPress) return;
-            if (engine.tutorial.inIntro) {
-                engine.advanceTutorial();
-                return;
-            }
-            if (engine.gameState !== "playing") return;
-            
-            // Empêche de cliquer si le bouton est désactivé
-            if (btn.classList.contains("disabled")) return; 
-            
-            const action = btn.getAttribute("data-action");
-            engine.setAction(action);
-            UI.resetActionButtons();
-            btn.classList.add("actif");
+            useActionButton(engine, btn);
         });
     }
 
+    // Clavier : chaque touche équivaut à un clic sur son bouton (js/core/keybinds.js)
+    window.addEventListener("keydown", (event) => {
+        if (event.repeat || event.ctrlKey || event.altKey || event.metaKey || engine.gameState !== "playing") return;
+        // Message du tutoriel : Espace ou Entrée passe aussi à la suite
+        if (engine.tutorial.inIntro && (event.key === " " || event.key === "Enter")) {
+            event.preventDefault();
+            engine.advanceTutorial();
+            return;
+        }
+        const action = getActionForKey(readKey(event));
+        const btn = action && UI.DOM.boutons.find(b => b.dataset.action === action);
+        if (!btn) return;
+        event.preventDefault();
+        engine.audio.init();
+        // Sans focus restant sur un bouton cliqué, Espace ou Entrée ne le redéclenche pas
+        document.activeElement?.blur();
+        useActionButton(engine, btn);
+    });
+
     // Clic sur l'écran
     window.addEventListener("pointerdown", (event) => {
+        if (event.target.closest?.("#btn-tutorial-quit")) return;
         introPress = engine.tutorial.inIntro;
         if (introPress) {
             engine.advanceTutorial();
@@ -65,33 +74,56 @@ export function setupControls(engine) {
         if (engine.actionActuelle === "recharge") {
             myActionChoice = { type: "recharge" };
         }
-        if (engine.actionActuelle === "attaque_normale" && me.energy >= GameConfig.COST_NORMAL_ATTACK && clickedOpp) {
-            myActionChoice = { type: "attaque_normale", col: clickedOpp.col, row: clickedOpp.row };
-        }
-        if (engine.actionActuelle === "attaque_special" && me.energy >= GameConfig.COST_SPECIAL_ATTACK && clickedOpp) {
-            myActionChoice = { 
-                type: "attaque_special", 
-                id: me.specialAttack,
-                col: clickedOpp.col, 
-                row: clickedOpp.row 
-            };
+        if (engine.actionActuelle.startsWith("attaque") && clickedOpp && me.energy >= getActionCost(engine.actionActuelle)) {
+            myActionChoice = buildAttack(engine.actionActuelle, me.specialAttacks, clickedOpp.col, clickedOpp.row);
         }
         // Envoie de l'action si valide
         if (myActionChoice) {
             engine.submitAction(myActionChoice);
+        } else {
+            engine.tutorial.miss();
         }
     });
 
     // Visée : la zone de l'attaque suit le pointeur (survol à la souris, glisser au doigt)
     window.addEventListener("pointermove", (event) => {
         const action = engine.actionActuelle;
-        if (engine.gameState !== "playing" || !action || !action.startsWith("attaque")) return;
-        const { oppGrid, me } = sides(engine);
+        if (engine.gameState !== "playing" || !action) return;
+        const { myGrid, oppGrid, me } = sides(engine);
         const p = engine.renderer.camera.toWorld(event.clientX, event.clientY);
+        if (action === "mouvement") {
+            const target = myGrid.getClickedCell(p.x, p.y);
+            myGrid.aimAt(target ? [{ col: target.col, row: target.row, damage: 0 }] : []);
+            return;
+        }
+        if (!action.startsWith("attaque")) return;
         const tile = oppGrid.getClickedCell(p.x, p.y);
-        const attack = tile && { type: action, id: me.specialAttack, col: tile.col, row: tile.row };
+        const attack = tile && buildAttack(action, me.specialAttacks, tile.col, tile.row);
         oppGrid.aimAt(getAttackCells(attack, oppGrid.cols, oppGrid.rows));
     });
+}
+
+/**
+ * Utilise un bouton d'action (clic, appui au doigt ou touche du clavier).
+ * Recharge n'a pas de case à choisir : un second appui sur le bouton la valide.
+ * @param {GameEngine} engine : Instance du moteur de jeu
+ * @param {HTMLElement} btn : Bouton
+ */
+function useActionButton(engine, btn) {
+    if (engine.tutorial.inIntro) {
+        engine.advanceTutorial();
+        return;
+    }
+    if (engine.gameState !== "playing" || btn.classList.contains("disabled") || !engine.tutorial.canUse(btn.dataset.action)) return;
+
+    if (btn.dataset.action === "recharge" && engine.actionActuelle === "recharge") {
+        if (!engine.isResolving) engine.submitAction({ type: "recharge" });
+        return;
+    }
+
+    engine.setAction(btn.dataset.action);
+    UI.resetActionButtons();
+    btn.classList.add("actif");
 }
 
 /**

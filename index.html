@@ -8,6 +8,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap">
+    <!-- Chiffres seulement (0-9, ½, −, +) : plus lisibles que ceux de Pixelify Sans, qui garde les lettres -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&amp;text=0123456789%C2%BD%E2%88%92%2B&amp;display=swap">
     <!-- L'ordre compte : les derniers fichiers complètent les premiers -->
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/menus.css">
@@ -30,6 +32,11 @@
             <symbol id="icon-heart" viewBox="0 0 24 24">
                 <path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
             </symbol>
+            <!-- Demi-cœur : moitié gauche pleine + contour complet -->
+            <symbol id="icon-heart-half" viewBox="0 0 24 24">
+                <path stroke="none" d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676L12 6v15a2 2 0 0 1-1.492-.668L5 15c-1.5-1.5-3-3.2-3-5.5z"/>
+                <path fill="none" d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/>
+            </symbol>
             <symbol id="icon-zap" viewBox="0 0 24 24">
                 <path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>
             </symbol>
@@ -50,6 +57,9 @@
                 <path d="M20 2v4"/>
                 <path d="M22 4h-4"/>
                 <circle cx="4" cy="20" r="2"/>
+            </symbol>
+            <symbol id="icon-star" viewBox="0 0 24 24">
+                <path d="M12 2.5l2.9 6.1 6.6.9-4.8 4.6 1.2 6.6L12 17.5l-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z"/>
             </symbol>
 
         </defs>
@@ -87,17 +97,25 @@
             <svg class="icon action-icon action-icon-footprints" aria-hidden="true"><use href="#icon-footprints"></use></svg>
             <span class="action-label" data-i18n="action_move">Déplacement</span>
         </button>
-        <button type="button" class="btn-action" data-action="recharge">
-            <svg class="icon action-icon action-icon-zap" aria-hidden="true"><use href="#icon-zap"></use></svg>
-            <span class="action-label" data-i18n="action_charge">Recharge</span>
-        </button>
         <button type="button" class="btn-action" data-action="attaque_normale">
             <svg class="icon action-icon action-icon-sword" aria-hidden="true"><use href="#icon-sword"></use></svg>
             <span class="action-label" data-i18n="action_attack">Attaque</span>
         </button>
+        <button type="button" class="btn-action" data-action="recharge">
+            <svg class="icon action-icon action-icon-zap" aria-hidden="true"><use href="#icon-zap"></use></svg>
+            <span class="action-label" data-i18n="action_charge">Recharge</span>
+        </button>
         <button type="button" class="btn-action" data-action="attaque_special">
             <svg class="icon action-icon action-icon-sparkles" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
-            <span class="action-label" data-i18n="action_special">Spécial</span>
+            <span class="action-label" data-i18n="action_special">Spécial 1</span>
+        </button>
+        <button type="button" class="btn-action" data-action="attaque_ultime">
+            <svg class="icon action-icon action-icon-star" aria-hidden="true"><use href="#icon-star"></use></svg>
+            <span class="action-label" data-i18n="action_ultimate">Ultime</span>
+        </button>
+        <button type="button" class="btn-action" data-action="attaque_special2">
+            <svg class="icon action-icon action-icon-sparkles2" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
+            <span class="action-label" data-i18n="action_special2">Spécial 2</span>
         </button>
     </div>
 
@@ -110,6 +128,7 @@
             <button id="btn-campaign" class="btn-menu btn-purple" disabled data-i18n="btn_campaign">Campagne / Solo</button>
             <button id="btn-multiplayer" class="btn-menu btn-green" data-i18n="btn_multiplayer">Multijoueur</button>
             <button id="btn-tutorial" class="btn-menu btn-blue" data-i18n="btn_tutorial">Tutoriel</button>
+            <button id="btn-options" class="btn-menu btn-blue" data-i18n="btn_options">Paramètres</button>
             
             <!-- MENU DE LANGUES -->
             <div id="lang-container">
@@ -119,6 +138,45 @@
                     <button class="lang-option" data-lang="zh">🇨🇳 中文</button>
                 </div>
                 <button id="btn-lang" class="lang-toggle">🇫🇷</button>
+            </div>
+        </div>
+
+        <!-- MENU PARAMÈTRES (js/ui/optionsMenu.js) -->
+        <div id="menu-options" class="menu-actions" hidden>
+            <h2 class="menu-title" data-i18n="btn_options">Paramètres</h2>
+            <div class="tabs" role="tablist" data-tabs="options">
+                <button type="button" class="tab" role="tab" id="tab-options-keys" aria-controls="panel-options-keys" data-tab="keys" data-i18n="tab_keys">Touches</button>
+                <button type="button" class="tab" role="tab" id="tab-options-effects" aria-controls="panel-options-effects" data-tab="effects" data-i18n="tab_effects">Effets</button>
+            </div>
+            <div class="tab-panel" role="tabpanel" id="panel-options-keys" aria-labelledby="tab-options-keys" data-tab-panel="options:keys">
+                <p class="key-help" data-i18n="key_help">Clique sur une touche pour la changer</p>
+                <div id="key-list" class="key-list"></div>
+            </div>
+            <div class="tab-panel" role="tabpanel" id="panel-options-effects" aria-labelledby="tab-options-effects" data-tab-panel="options:effects" hidden>
+                <canvas id="effects-preview" class="effects-preview" aria-hidden="true"></canvas>
+                <div class="setting-group effect-row" data-effect="visual">
+                    <label for="effect-visual" data-i18n="effect_visual">Visuels</label>
+                    <input type="range" id="effect-visual" class="slider" min="0" step="10">
+                    <output for="effect-visual"></output>
+                </div>
+                <div class="setting-group effect-row" data-effect="sound">
+                    <label for="effect-sound" data-i18n="effect_sound">Sons</label>
+                    <input type="range" id="effect-sound" class="slider" min="0" step="10">
+                    <output for="effect-sound"></output>
+                </div>
+                <div class="setting-group effect-row" data-effect="vibration" hidden>
+                    <label for="effect-vibration" data-i18n="effect_vibration">Vibration</label>
+                    <input type="range" id="effect-vibration" class="slider" min="0" step="10">
+                    <output for="effect-vibration"></output>
+                </div>
+            </div>
+            <div class="perso-bottom-actions">
+                <button id="btn-back-options" class="btn-menu btn-blue">
+                    <svg class="btn-icon-svg icon-portrait" viewBox="0 0 24 24"><use href="#icon-return"></use></svg>
+                    <span class="text-landscape-only" data-i18n="btn_back">Retour</span>
+                </button>
+                <button id="btn-reset-keys" class="btn-menu btn-purple" data-i18n="btn_reset_keys">Touches de base</button>
+                <button id="btn-reset-effects" class="btn-menu btn-purple" data-i18n="btn_reset_effects" hidden>Par défaut</button>
             </div>
         </div>
 
@@ -157,10 +215,22 @@
                 <div id="appearance-options" class="appearance-editor perso-choices"></div>
             </div>
 
-            <!-- Onglet Attaque : aperçu de la zone sur une grille 3x3 + choix de l'attaque spéciale -->
+            <!-- Onglet Attaque : grille de test avec un mannequin (js/ui/attackTester.js) + choix des deux attaques spéciales -->
             <div class="tab-panel perso-panel" role="tabpanel" id="panel-perso-attack" aria-labelledby="tab-perso-attack" data-tab-panel="perso:attack" hidden>
-                <div class="perso-preview"><div id="perso-grid-preview" class="grid-preview-3x3"></div></div>
-                <div id="attack-types-container" class="perso-attack-types perso-choices"></div>
+                <div class="perso-preview attack-tester">
+                    <p class="attack-hint" data-i18n="test_hint">Touche une case pour tester l'attaque</p>
+                    <div id="perso-grid-preview" class="grid-preview-3x3"></div>
+                    <p id="attack-test-status" class="attack-status" aria-live="polite"></p>
+                </div>
+                <div class="perso-choices">
+                    <div class="tabs" role="tablist" data-tabs="atkslot">
+                        <button type="button" class="tab" role="tab" data-tab="attaque_special" data-i18n="action_special">Spécial 1</button>
+                        <button type="button" class="tab" role="tab" data-tab="attaque_special2" data-i18n="action_special2">Spécial 2</button>
+                        <button type="button" class="tab" role="tab" data-tab="attaque_ultime" data-i18n="action_ultimate">Ultime</button>
+                    </div>
+                    <p id="attack-description" class="attack-description"></p>
+                    <div id="attack-types-container" class="perso-attack-types"></div>
+                </div>
             </div>
 
             <!-- Boutons du bas -->
@@ -185,6 +255,10 @@
                     <button id="btn-custom-rules" class="btn-menu btn-green btn-chip full inactive" data-i18n="btn_custom_rules">Personnaliser</button>
                 </div>
 
+                <!-- Choix de la carte (js/ui/mapPicker.js) -->
+                <h3 class="map-title" data-i18n="map_title">Carte</h3>
+                <div id="map-options" class="map-options"></div>
+
                 <div id="custom-rules-container" hidden>
                     <!-- Paramètres de base -->
                     <div class="setting-group">
@@ -200,6 +274,10 @@
                         <input type="number" id="setting-spe" class="input-code" value="3" min="0" max="10">
                     </div>
                     <div class="setting-group">
+                        <label for="setting-ult" data-i18n="label_ult">Coût Ultime :</label>
+                        <input type="number" id="setting-ult" class="input-code" value="6" min="0" max="20">
+                    </div>
+                    <div class="setting-group">
                         <label for="setting-bpm-queue" data-i18n="label_bpm_queue">Taille de la pile :</label>
                         <input type="number" id="setting-bpm-queue" class="input-code" value="0" min="0" max="4">
                     </div>
@@ -210,6 +288,10 @@
                     <div class="setting-group">
                         <label for="setting-move-range" data-i18n="label_move_range">Portée limitée :</label>
                         <input type="checkbox" id="setting-move-range" class="toggle">
+                    </div>
+                    <div class="setting-group">
+                        <label for="setting-fall-damage" data-i18n="label_fall_damage">Dégâts de chute :</label>
+                        <input type="checkbox" id="setting-fall-damage" class="toggle" checked>
                     </div>
                     
                     <!-- SECTION BPM  -->
@@ -250,11 +332,7 @@
             <h2 class="menu-title" data-i18n="tutorial_title">Tutoriels</h2>
             
             <div class="settings-buttons-area">
-                <button id="btn-tut-base" class="btn-menu btn-green" data-i18n="btn_tut_base">Bases du jeu</button>
-                <button id="btn-tut-bpm" class="btn-menu btn-purple" data-i18n="btn_tut_bpm">Mode BPM</button>
-                
-                <hr class="menu-sep">
-                
+                <div id="lesson-list" class="lesson-list"></div>
                 <button id="btn-back-tut" class="btn-menu btn-blue">
                     <svg class="btn-icon-svg icon-portrait"><use href="#icon-return"></use></svg>
                     <span class="text-landscape-only" data-i18n="btn_back">Retour</span>
@@ -268,8 +346,11 @@
     <!-- ÉCRAN DE FIN -->
     <div id="end-screen" class="screen-overlay" hidden>
         <h1 id="end-message">Victoire !</h1>
+        <p id="lesson-end" class="lesson-end" hidden></p>
         <p id="rematch-waiting-message" hidden data-i18n="waiting_rematch">En attente de l'autre joueur...</p>
         <div id="end-buttons" class="end-buttons">
+            <button id="btn-next-lesson" class="btn-menu btn-green" data-i18n="btn_next_lesson" hidden>Leçon suivante</button>
+            <button id="btn-practice" class="btn-menu btn-purple" data-i18n="btn_practice" hidden>S'entraîner contre l'IA</button>
             <button id="btn-restart" class="btn-menu btn-green" data-i18n="btn_rematch">Rejouer</button>
             <button id="btn-menu-principal" class="btn-menu btn-blue" data-i18n="btn_main_menu">Menu Principal</button>
         </div>
@@ -277,7 +358,12 @@
     
     <!-- ÉCRAN DE TUTORIEL -->
      <div id="tutorial-box" class="tutorial-box" hidden>
-        <p id="tutorial-message">Texte du tuto</p>
+        <div class="tutorial-head">
+            <div id="tutorial-steps" class="tutorial-steps" aria-hidden="true"></div>
+            <button type="button" id="btn-tutorial-quit" class="tutorial-quit" data-i18n="btn_tutorial_quit">Quitter</button>
+        </div>
+        <p class="tutorial-text" role="status"><span id="tutorial-message"></span></p>
+        <p id="tutorial-next" class="tutorial-next"></p>
     </div>
 
     <!-- LIBRAIRIES ET SCRIPTS -->

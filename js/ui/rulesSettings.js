@@ -2,8 +2,12 @@
 // Préréglages (GamePresets) ou règles personnalisées saisies dans le formulaire.
 
 import { DOM } from './dom.js';
+import { createMapPicker } from './mapPicker.js';
+import { GameConfig } from '../core/config.js';
 import { GamePresets } from '../data/presets.js';
 import { TEMPO, msToBpm, bpmToMs, roundBpm } from '../core/tempo.js';
+
+let mapPicker = null;
 
 /** Boutons de préréglage : nom → préréglage appliqué (null = règles personnalisées) */
 const PRESET_BUTTONS = () => [
@@ -47,11 +51,14 @@ export function getSettingsFromUI() {
         MAX_HP: readInt(DOM.settingHp, 1, 10, 3),
         COST_NORMAL_ATTACK: readInt(DOM.settingAtk, 0, 5, 1),
         COST_SPECIAL_ATTACK: readInt(DOM.settingSpe, 0, 10, 3),
+        COST_ULTIMATE: readInt(DOM.settingUlt, 0, 20, 6),
         MODE_BPM: DOM.bpmCheckbox.checked,
         BPM_TEMPO: readTempo(DOM.bpmTempo, 80),
         BPM_QUEUE_SIZE: readInt(DOM.bpmQueueSize, 0, 4, 2),
         BPM_QUEUE_DETAILED: DOM.bpmQueueDetailed.checked,
-        LIMITED_MOVE_RANGE: DOM.moveRangeCheckbox.checked
+        LIMITED_MOVE_RANGE: DOM.moveRangeCheckbox.checked,
+        FALL_DAMAGE: DOM.fallDamageCheckbox.checked,
+        MAP_LAYOUT: mapPicker.get()
     };
 }
 
@@ -63,11 +70,13 @@ function applyPresetToUI(preset) {
     DOM.settingHp.value = preset.MAX_HP;
     DOM.settingAtk.value = preset.COST_NORMAL_ATTACK;
     DOM.settingSpe.value = preset.COST_SPECIAL_ATTACK;
+    DOM.settingUlt.value = preset.COST_ULTIMATE;
     DOM.bpmCheckbox.checked = preset.MODE_BPM;
     DOM.bpmTempo.value = msToBpm(preset.BPM_TEMPO);
     DOM.bpmQueueSize.value = preset.BPM_QUEUE_SIZE;
     DOM.bpmQueueDetailed.checked = preset.BPM_QUEUE_DETAILED || false;
     DOM.moveRangeCheckbox.checked = preset.LIMITED_MOVE_RANGE || false;
+    DOM.fallDamageCheckbox.checked = preset.FALL_DAMAGE;
 
     // Met à jour les champs dépendants
     DOM.bpmCheckbox.dispatchEvent(new Event("change"));
@@ -86,6 +95,8 @@ function highlightPreset(selectedBtn) {
  * Initialise les boutons de préréglage et les champs dépendants du formulaire de règles
  */
 export function setupRulesSettings() {
+    mapPicker = createMapPicker(DOM.mapOptions, GameConfig.MAP_LAYOUT);
+
     PRESET_BUTTONS().forEach(({ btn, preset }) => {
         btn.addEventListener("click", () => {
             if (preset) {

@@ -1,6 +1,8 @@
 import { GameConfig } from '../core/config.js';
+import { normalizeAttacks } from '../data/attacks.js';
 import { drawCharacter, normalizeAppearance } from '../render/character/index.js';
 import { frameEase } from '../render/easing.js';
+import { getEffectPower } from '../core/effectSettings.js';
 
 export default class Player {
     /**
@@ -17,7 +19,7 @@ export default class Player {
         this.appearance = normalizeAppearance(typeof look === "string" ? { color: look } : look);
         this.hp = GameConfig.MAX_HP;
         this.energy = 0;
-        this.specialAttack = "col";
+        this.specialAttacks = normalizeAttacks();   // Boutons Spécial 1 et Spécial 2
 
         this.width = width;
         this.height = height;
@@ -27,6 +29,8 @@ export default class Player {
         this.visualCol = startCol;
         this.visualRow = startRow;
         this.hurtUntil = 0;
+        this.hurtAt = 0;       // Début du dernier coup reçu (tremblement)
+        this.bounceAt = 0;     // Début du dernier rebond
 
         this.moveRange = 1;
 
@@ -52,8 +56,12 @@ export default class Player {
      * @param {number} [duration=150] : Durée du flash en millisecondes
      */
     flashDamage(duration = 150) {
-        this.hurtUntil = Date.now() + duration;
+        this.hurtAt = Date.now();
+        this.hurtUntil = this.hurtAt + duration;
     }
+
+    /** Fait rebondir l'avatar sur place */
+    bounce() { this.bounceAt = Date.now(); }
 
     /**
      * Retourne la colonne actuelle du joueur
@@ -158,16 +166,22 @@ export default class Player {
         // Petit saut pendant le déplacement + respiration au repos
         const moving = Math.min(1, Math.abs(this.col - this.visualCol) + Math.abs(this.row - this.visualRow));
         const hop = Math.sin(moving * Math.PI) * cs * 0.16;
-        const squash = moving > 0.02 ? -0.06 : Math.sin(Date.now() / 380) * 0.04;
+        const now = Date.now();
+        let squash = moving > 0.02 ? -0.06 : Math.sin(now / 380) * 0.04;
+        const power = getEffectPower("visual");
+        const bounce = (now - this.bounceAt) / 380;
+        if (bounce < 1) squash += Math.sin(bounce * Math.PI * 3) * (1 - bounce) * 0.24 * power;
+        const hit = (now - this.hurtAt) / 300;
+        const tremble = hit < 1 ? Math.sin(hit * Math.PI * 7) * (1 - hit) * cs * 0.08 * power : 0;
 
         drawCharacter(ctx, {
-            x: center.x,
+            x: center.x + tremble,
             y: center.y,
             size: cs * 0.44 * this.width,
             appearance: this.appearance,
             hop,
             squash,
-            hurt: Date.now() < this.hurtUntil
+            hurt: now < this.hurtUntil
         });
     }
 }

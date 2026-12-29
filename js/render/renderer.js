@@ -1,6 +1,6 @@
 import { GameConfig, ThemeColors } from '../core/config.js';
 import SkyBackground from './background.js';
-import { drawQueue, drawQueueHighlight, getQueueDimensions, getQueuePosition } from './queue.js';
+import { drawQueue, getQueueDimensions, getQueuePosition } from './queue.js';
 import { computeLayout, LAYOUT } from './layout.js';
 import { drawMetronome, METRONOME } from './metronome.js';
 import Camera from './camera.js';
@@ -9,6 +9,7 @@ import HudSpace from './hudSpace.js';
 import { getCameraFocus, drawHighlight } from './tutorialOverlay.js';
 import { updateHUD } from '../ui/hud.js';
 import { frameEase } from './easing.js';
+import { effects } from './effects.js';
 
 export default class Renderer {
     /**
@@ -139,28 +140,29 @@ export default class Renderer {
         this.sky.draw(ctx);
 
         // Caméra : cadrage demandé par le tutoriel, sinon vue normale
-        const tutorial = this.engine.gameMode && this.engine.gameMode.startsWith("tutorial");
+        const tutorial = this.engine.gameMode === "tutorial";
         const focus = tutorial && this.engine.gameState === "playing" ? getCameraFocus(this.engine) : null;
         this.camera.update(focus, this.getFreeView(), now);
         this.camera.apply(ctx, this.dpr);
+        const shake = effects.getShake(dt);
+        ctx.translate(shake.x, shake.y);
 
         // L'île la plus lointaine (en haut) d'abord
         const { mine, opponent } = this.getGrids();
         const playerOf = g => (g === this.engine.gridPlayer1 ? this.engine.p1 : this.engine.p2);
         opponent.draw(ctx, [playerOf(opponent)]);
         mine.draw(ctx, [playerOf(mine)]);
+        effects.draw(ctx, dt);
 
-        if (tutorial) drawHighlight(ctx, this.engine);
-
-        if (GameConfig.MODE_BPM && this.engine.gameMode !== "tutorial") {
+        if (GameConfig.MODE_BPM) {
             drawMetronome(ctx, { ...this.getMetronomeCenter(), beat: this.engine.clock.beat, vertical: this.layoutMode === "side", label: formatBpm(GameConfig.BPM_TEMPO) });
         }
 
-        if (GameConfig.BPM_QUEUE_SIZE > 0 && this.engine.gameMode !== "tutorial") {
-            this.drawQueues(ctx, dt);
-        }
+        if (GameConfig.BPM_QUEUE_SIZE > 0) this.drawQueues(ctx, dt);
 
-        updateHUD(this.engine.myRole, this.engine.p1, this.engine.p2, this.engine.isResolving);
+        if (tutorial) drawHighlight(ctx, this.engine);
+
+        updateHUD(this.engine.myRole, this.engine.p1, this.engine.p2, this.engine.isResolving, this.engine.tutorial.allowed);
     }
 
     /**
@@ -189,6 +191,5 @@ export default class Renderer {
         drawQueue(ctx, engine.gridPlayer2, engine.p1ActionQueue, {
             ...common, playerColor: engine.p1.color, direction: engine.myRole === "p2" ? "down" : "up"
         });
-        if (window.highlightBpmQueue) drawQueueHighlight(ctx, engine.gridPlayer2, common);
     }
 }

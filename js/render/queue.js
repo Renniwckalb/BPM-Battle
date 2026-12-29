@@ -79,6 +79,12 @@ function drawSlot(ctx, grid, act, x, y, dims, playerColor, showMiniGrid, alpha) 
             if (act.type === "attaque_normale") {
                 ctx.arc(cx, cy, size / 3, 0, Math.PI * 2);
                 ctx.fillStyle = playerColor;
+            } else if (act.type === "attaque_ultime") {
+                // Ultime : losange
+                const d = size * 0.42;
+                ctx.moveTo(cx, cy - d); ctx.lineTo(cx + d, cy); ctx.lineTo(cx, cy + d); ctx.lineTo(cx - d, cy);
+                ctx.closePath();
+                ctx.fillStyle = ThemeColors.HIGHLIGHT;
             } else {
                 ctx.roundRect(cx - size / 3, cy - size / 3, size * 2 / 3, size * 2 / 3, 4);
                 ctx.fillStyle = ThemeColors.DANGER;

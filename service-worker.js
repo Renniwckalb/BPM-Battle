@@ -16,20 +16,37 @@ const FILES_TO_CACHE = [
     './assets/icon.png',
     './assets/sprites.webp',
 
+    // Sons
+    './assets/sounds/boom.wav',
+    './assets/sounds/charge.wav',
+    './assets/sounds/death.wav',
+    './assets/sounds/hurt.wav',
+    './assets/sounds/move.wav',
+    './assets/sounds/strike.wav',
+    './assets/sounds/success.wav',
+    './assets/sounds/tic.wav',
+    './assets/sounds/whoosh.wav',
+
     // Point d'entrée
     './js/main.js',
 
     // Moteur et configuration
     './js/core/config.js',
+    './js/core/effectSettings.js',
     './js/core/engine.js',
+    './js/core/hearts.js',
+    './js/core/inputDevice.js',
+    './js/core/keybinds.js',
     './js/core/profile.js',
     './js/core/tempo.js',
+    './js/core/tutorialProgress.js',
 
     // Données (règles, cartes, attaques, cases)
     './js/data/attacks.js',
     './js/data/lang/en.js',
     './js/data/lang/fr.js',
     './js/data/lang/zh.js',
+    './js/data/lessons.js',
     './js/data/maps.js',
     './js/data/presets.js',
     './js/data/tileTypes.js',
@@ -65,6 +82,7 @@ const FILES_TO_CACHE = [
     './js/render/character/sprites.js',
     './js/render/color.js',
     './js/render/easing.js',
+    './js/render/effects.js',
     './js/render/hudSpace.js',
     './js/render/island/ambiance.js',
     './js/render/island/colors.js',
@@ -85,18 +103,23 @@ const FILES_TO_CACHE = [
 
     // Interface
     './js/ui/appearanceEditor.js',
+    './js/ui/attackTester.js',
     './js/ui/dom.js',
+    './js/ui/effectsPanel.js',
     './js/ui/hud.js',
     './js/ui/lang.js',
     './js/ui/langMenu.js',
+    './js/ui/mapPicker.js',
     './js/ui/menu.js',
     './js/ui/multiplayerMenu.js',
+    './js/ui/optionsMenu.js',
     './js/ui/personalization.js',
     './js/ui/rulesSettings.js',
     './js/ui/screens.js',
     './js/ui/tabs.js',
     './js/ui/toast.js',
     './js/ui/tutorialBox.js',
+    './js/ui/tutorialMenu.js',
     './js/ui/ui.js',
 
     // Librairies externes
