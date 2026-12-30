@@ -1,19 +1,25 @@
 /* =========================================================
    MENU PERSONNALISATION
    ========================================================= */
-/* Le panneau tient dans l'écran : seul le contenu de l'onglet défile */
+/* Mêmes proportions sur tous les écrans : tout le menu est agrandi ou réduit par --menu-zoom
+   (js/ui/personalization.js). Ses tailles sont donc en px pour un écran de référence, jamais en vw / vh. */
 #menu-personalization {
-    max-height: calc(100dvh - 32px);
+    zoom: var(--menu-zoom, 1);
+    /* Le panneau tient dans l'écran : seul le contenu de l'onglet défile */
+    max-height: calc((100dvh - 24px) / var(--menu-zoom, 1));
     overflow: hidden;
 }
+#menu-personalization .menu-title { font-size: 22px; }
+#menu-personalization .btn-menu { font-size: 18px; }
+#menu-personalization .tab { font-size: 16px; }
 #menu-personalization .menu-title,
 #menu-personalization .tabs,
 #menu-personalization .perso-bottom-actions { flex-shrink: 0; }
 /* Aperçu du personnage (canvas dessiné par js/ui/appearanceEditor.js) */
 .player-avatar-preview {
     display: block;
-    width: clamp(84px, 24vw, 110px);
-    height: clamp(84px, 24vw, 110px);
+    width: 140px;
+    height: 140px;
     margin: 0 auto 4px auto;
     background: radial-gradient(circle at 50% 85%, var(--leaf-light) 0 32%, transparent 33%), var(--cream);
     border: var(--border) solid var(--plum);
@@ -34,8 +40,8 @@
     gap: 8px;
 }
 .look-row-title {
-    flex: 0 0 clamp(56px, 16vw, 90px);
-    font-size: clamp(13px, 3.4vw, 15px);
+    flex: 0 0 90px;
+    font-size: 15px;
     font-weight: 600;
     color: var(--text-muted);
     text-align: right;
@@ -48,8 +54,8 @@
 }
 .look-chip {
     flex-shrink: 0;
-    width: clamp(30px, 8.2vw, 42px);
-    height: clamp(30px, 8.2vw, 42px);
+    width: 42px;
+    height: 42px;
     padding: 0;
     background: var(--cream);
     border: 2px solid var(--wood-light);
@@ -67,25 +73,14 @@
     box-shadow: inset 0 -3px 0 var(--leaf-dark), 0 0 0 2px var(--butter);
 }
 .look-swatch {
-    width: clamp(22px, 6.2vw, 30px);
-    height: clamp(22px, 6.2vw, 30px);
+    width: 30px;
+    height: 30px;
     background: var(--swatch);
     border-color: var(--plum);
     border-radius: 50%;
     box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18);
 }
 .look-swatch.selected { background: var(--swatch); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.18), 0 0 0 3px var(--butter); }
-
-/* Petits téléphones : chaque choix tient sur une seule rangée, titres alignés */
-@media (max-width: 380px) {
-    .player-avatar-preview { width: 74px; height: 74px; }
-    .appearance-editor { gap: 2px; }
-    .look-row { gap: 6px; }
-    .look-row-title { flex-basis: 66px; font-size: 12px; }
-    .look-options { gap: 3px; }
-    .look-chip { width: 28px; height: 28px; }
-    .look-swatch { width: 21px; height: 21px; }
-}
 
 .perso-attack-types {
     display: flex;
@@ -96,11 +91,11 @@
     padding: 14px 2px 8px;
 }
 
-.perso-attack-types .btn-menu {
+#menu-personalization .perso-attack-types .btn-menu {
     flex: 1 1 auto;
     width: auto;
     padding: 8px 14px 11px;
-    font-size: clamp(14px, 3.6vw, 16px);
+    font-size: 14px;
     white-space: nowrap;
 }
 
@@ -129,7 +124,7 @@
     display: grid;
     grid-template-columns: repeat(var(--preview-size, 3), 1fr);
     gap: 6px;
-    width: clamp(120px, 40vw, 180px);
+    width: 180px;
     aspect-ratio: 1;
     margin: 4px auto 8px auto;
     padding: 8px;
@@ -190,7 +185,7 @@
 }
 @keyframes damagePop { from { transform: translateY(6px); } 70% { opacity: 1; } to { transform: translateY(-20px); opacity: 0; } }
 
-[data-tabs="atkslot"] .tab { padding-inline: 2px; font-size: clamp(13px, 3.6vw, 17px); }
+#menu-personalization [data-tabs="atkslot"] .tab { padding-inline: 2px; font-size: 14px; }
 .attack-tester { flex-direction: column; }
 .attack-hint, .attack-status, .attack-description { margin: 0; text-align: center; font-weight: 600; line-height: 1.25; }
 .attack-hint { font-size: 14px; color: var(--text-muted); }
@@ -207,3 +202,33 @@
 .perso-preview { display: flex; justify-content: center; align-items: center; }
 .perso-choices { width: 100%; }
 
+/* Le panneau occupe tout l'écran : ni titre du jeu, ni numéro de version (il passerait sur les boutons) */
+#main-menu:has(#menu-personalization:not([hidden])) :is(.game-title, #version-text) { display: none; }
+
+/* Portrait (téléphone, tablette) : aperçu fixe en haut, seuls les choix défilent */
+@media (orientation: portrait) {
+    #main-menu:has(#menu-personalization:not([hidden])) { justify-content: flex-start; padding: 10px; }
+    #menu-personalization { max-height: calc((100dvh - 20px) / var(--menu-zoom, 1)); padding: 14px 16px 18px; gap: 10px; }
+    /* Bouton retour dans l'en-tête du panneau, à gauche du titre */
+    #menu-personalization .menu-title { display: flex; align-items: center; min-height: 46px; margin: 0; }
+    #menu-personalization #btn-back-perso-portrait {
+        position: absolute !important;
+        top: 14px !important;
+        left: 14px !important;
+        width: 46px !important;
+        height: 46px !important;
+    }
+
+    .perso-panel { flex: 0 1 auto; overflow: hidden; }
+    .perso-panel > .perso-choices { flex: 0 1 auto; min-height: 0; padding: 3px; overflow-y: auto; }
+    .player-avatar-preview { flex-shrink: 0; margin: 0; }
+    .grid-preview-3x3 { margin: 2px auto; }
+
+    /* Choix du personnage : titre au-dessus, six vignettes par rangée (huit couleurs) sur toute la largeur */
+    .appearance-editor { gap: 8px; }
+    .look-row { flex-direction: column; align-items: stretch; gap: 3px; }
+    .look-row-title { flex-basis: auto; text-align: left; }
+    .look-options { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .look-options:has(.look-swatch) { grid-template-columns: repeat(8, 1fr); }
+    .look-chip { width: 100%; height: auto; aspect-ratio: 1; }
+}

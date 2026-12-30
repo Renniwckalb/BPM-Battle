@@ -16,6 +16,8 @@ export default {
     effect_sound: "Sons",
     effect_vibration: "Vibration",
     btn_reset_effects: "Par défaut",
+    btn_fullscreen: "Plein écran",
+    btn_fullscreen_exit: "Quitter le plein écran",
 
     // Menu Multijoueur
     btn_ai: "Jouer contre l'IA",

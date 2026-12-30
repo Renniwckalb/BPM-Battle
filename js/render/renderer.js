@@ -2,7 +2,7 @@ import { GameConfig, ThemeColors } from '../core/config.js';
 import SkyBackground from './background.js';
 import { drawQueue, getQueueDimensions, getQueuePosition } from './queue.js';
 import { computeLayout, LAYOUT } from './layout.js';
-import { drawMetronome, METRONOME } from './metronome.js';
+import { drawMetronome, METRONOME_THICKNESS } from './metronome.js';
 import Camera from './camera.js';
 import { formatBpm } from '../core/tempo.js';
 import HudSpace from './hudSpace.js';
@@ -25,6 +25,7 @@ export default class Renderer {
         this.height = 0;
         this.dpr = 1;
         this.layoutMode = "stack";
+        this.metronomeScale = 1;
         this.camera = new Camera();
 
         this.hud = new HudSpace();
@@ -99,13 +100,14 @@ export default class Renderer {
             options: { bpm: GameConfig.MODE_BPM, queueSize: GameConfig.BPM_QUEUE_SIZE }
         });
         this.layoutMode = layout.mode;
+        this.metronomeScale = layout.metronomeScale;
         this.freeView = null;
         Object.assign(mine, layout.mine);
         Object.assign(opponent, layout.opponent);
     }
 
     /**
-     * Position du métronome (mode BPM) : dans l'espace libre entre les deux îles
+     * Position du métronome (mode BPM) : entre les îles côte à côte, ou sur la roche de l'île adverse si elles sont empilées
      * @return {{x: number, y: number}} Centre du métronome
      */
     getMetronomeCenter() {
@@ -114,11 +116,10 @@ export default class Renderer {
         if (this.layoutMode === "side") {
             // Entre l'île du joueur et la file d'attente (à gauche) de l'île adverse
             const q = GameConfig.BPM_QUEUE_SIZE;
-            const oppLeft = q > 0 ? getQueuePosition(opponent, getQueueDimensions(opponent, this.height, q), "left").x : bo.left;
+            const oppLeft = q > 0 ? getQueuePosition(opponent, getQueueDimensions(opponent, this.height, q), "left", q).x : bo.left;
             return { x: (bm.right + oppLeft) / 2, y: ((bm.groundTop + bm.ground) + (bo.groundTop + bo.ground)) / 4 };
         }
-        // Planche + étiquette centrées dans l'espace libre : la planche remonte de la moitié de l'étiquette
-        return { x: this.width / 2, y: (bo.bottom + bm.top) / 2 - METRONOME.LABEL / 2 };
+        return { x: (bo.left + bo.right) / 2, y: bo.ground + opponent.cellSize * 0.06 + METRONOME_THICKNESS * this.metronomeScale / 2 };
     }
 
     /**
@@ -155,7 +156,7 @@ export default class Renderer {
         effects.draw(ctx, dt);
 
         if (GameConfig.MODE_BPM) {
-            drawMetronome(ctx, { ...this.getMetronomeCenter(), beat: this.engine.clock.beat, vertical: this.layoutMode === "side", label: formatBpm(GameConfig.BPM_TEMPO) });
+            drawMetronome(ctx, { ...this.getMetronomeCenter(), beat: this.engine.clock.beat, vertical: this.layoutMode === "side", scale: this.metronomeScale, label: formatBpm(GameConfig.BPM_TEMPO) });
         }
 
         if (GameConfig.BPM_QUEUE_SIZE > 0) this.drawQueues(ctx, dt);
@@ -184,6 +185,9 @@ export default class Renderer {
             showMiniGrid: GameConfig.BPM_QUEUE_DETAILED,
             viewHeight: this.height
         };
+        // File rangée dans la colonne des panneaux de vie : fixe à l'écran comme eux, la caméra ne la déplace pas
+        ctx.save();
+        if (engine.gridPlayer1.queueSpot) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         // Attaques à venir sur chaque île : celles de l'adversaire
         drawQueue(ctx, engine.gridPlayer1, engine.p2ActionQueue, {
             ...common, playerColor: engine.p2.color, direction: engine.myRole === "p2" ? "up" : "down"
@@ -191,5 +195,6 @@ export default class Renderer {
         drawQueue(ctx, engine.gridPlayer2, engine.p1ActionQueue, {
             ...common, playerColor: engine.p1.color, direction: engine.myRole === "p2" ? "down" : "up"
         });
+        ctx.restore();
     }
 }

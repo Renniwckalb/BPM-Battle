@@ -20,12 +20,13 @@ export function getCameraFocus(engine) {
         case "avatar": return avatarRect(g1, p1, 0.9);
         case "oppAvatar": return avatarRect(g2, p2, 0.9);
         case "metronome": {
-            const c = renderer.getMetronomeCenter(), r = METRONOME_LENGTH * 0.75;
+            const c = renderer.getMetronomeCenter(), r = METRONOME_LENGTH * renderer.metronomeScale * 0.75;
             return { left: c.x - r, right: c.x + r, top: c.y - r, bottom: c.y + r };
         }
         case "oppQueue": {
-            const b = g2.getBounds();
-            const queue = getQueuePosition(g2, getQueueDimensions(g2, renderer.height, GameConfig.BPM_QUEUE_SIZE), "left");
+            if (g2.queueSpot) return null;   // File fixe à l'écran : la vue d'ensemble la montre déjà
+            const b = g2.getBounds(), size = GameConfig.BPM_QUEUE_SIZE;
+            const queue = getQueuePosition(g2, getQueueDimensions(g2, renderer.height, size), "left", size);
             return { left: Math.min(b.left, queue.x), right: b.right, top: b.groundTop - g2.cellSize * 0.6, bottom: b.ground + g2.cellSize * 0.25 };
         }
         default: return null;
@@ -45,7 +46,11 @@ export function drawHighlight(ctx, engine) {
     if (frame === "avatar") drawRing(ctx, avatarRect(g1, p1, 0.42));
     if (frame === "oppAvatar") drawRing(ctx, avatarRect(g2, p2, 0.42));
     if (frame === "myQueue" || frame === "oppQueue") {
-        drawQueueHighlight(ctx, frame === "myQueue" ? g1 : g2, { queueSize: GameConfig.BPM_QUEUE_SIZE, viewHeight: renderer.height });
+        const grid = frame === "myQueue" ? g1 : g2;
+        ctx.save();
+        if (grid.queueSpot) ctx.setTransform(renderer.dpr, 0, 0, renderer.dpr, 0, 0);
+        drawQueueHighlight(ctx, grid, { queueSize: GameConfig.BPM_QUEUE_SIZE, viewHeight: renderer.height });
+        ctx.restore();
     }
 
     const marks = tutorial.marks;

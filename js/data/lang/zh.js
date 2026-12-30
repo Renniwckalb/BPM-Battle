@@ -16,6 +16,8 @@ export default {
     effect_sound: "声音",
     effect_vibration: "振动",
     btn_reset_effects: "恢复默认",
+    btn_fullscreen: "全屏",
+    btn_fullscreen_exit: "退出全屏",
 
     // Menu Multijoueur
     btn_ai: "与AI对战",

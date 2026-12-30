@@ -2,6 +2,7 @@
 // Petite grille avec un mannequin immobile et invincible : toucher une case lance l'attaque choisie dessus.
 // Les attaques sont jouées avec les mêmes fonctions que le combat (js/data/attacks.js), un tour toutes les TURN_MS.
 
+import { getCanvasDensity } from './dom.js';
 import { getText } from './lang.js';
 import { buildAttack, getAttackCells, getAttackStrikes, resolveStrikes } from '../data/attacks.js';
 import { drawCharacter, normalizeAppearance } from '../render/character/index.js';
@@ -18,7 +19,7 @@ const DUMMY = normalizeAppearance({ shape: "block", face: "sleepy", cheeks: "non
  * Crée le testeur
  * @param {HTMLElement} container : Conteneur de la grille
  * @param {HTMLElement} status : Ligne de résultat (tour et dégâts infligés)
- * @return {{show: Function, stop: Function}} Contrôle du testeur
+ * @return {{show: Function, stop: Function, redraw: Function}} Contrôle du testeur
  */
 export function createAttackTester(container, status) {
     let action = "attaque_special";
@@ -52,7 +53,7 @@ export function createAttackTester(container, status) {
     function drawDummy(hurt = false) {
         const w = canvas.clientWidth, h = canvas.clientHeight;
         if (!w || !h) return;   // Masqué : rien à dessiner
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = getCanvasDensity(canvas);
         canvas.width = Math.round(w * dpr);
         canvas.height = Math.round(h * dpr);
         const ctx = canvas.getContext("2d");
@@ -139,6 +140,7 @@ export function createAttackTester(container, status) {
             aim = { col: CENTER, row: CENTER };
             showAim();
         },
-        stop
+        stop,
+        redraw: () => drawDummy()
     };
 }

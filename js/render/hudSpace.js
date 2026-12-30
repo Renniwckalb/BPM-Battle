@@ -31,13 +31,18 @@ export default class HudSpace {
     onResize(callback) {
         const observer = new ResizeObserver(callback);
         [this.bar, this.tutorialBox, ...this.stats].forEach(el => el && observer.observe(el));
+        // Le panneau adverse glisse sous la boîte du tutoriel : sa place n'est connue qu'à l'arrivée
+        this.stats.forEach(el => el.addEventListener("transitionend", e => {
+            if (e.target === el && e.propertyName === "top") callback();
+        }));
     }
 
     /**
      * Mesure l'espace occupé par le HUD HTML (en pixels CSS)
      * @param {number} W : Largeur de l'écran
      * @param {number} H : Hauteur de l'écran
-     * @return {{top: number, bottom: number, right: number}} Première et dernière lignes libres, largeur réservée à droite
+     * @return {{top: number, bottom: number, right: number, column: {x: number, top: number, bottom: number}|null}}
+     *         Première et dernière lignes libres, largeur réservée à droite, place libre entre les deux panneaux de vie
      */
     measure(W, H) {
         const { bar, stats, tutorialBox, safeArea } = this;
@@ -54,6 +59,14 @@ export default class HudSpace {
         const lefts = stats.filter(el => el.offsetWidth).map(el => el.getBoundingClientRect().left);
         const right = lefts.length ? Math.max(0, W - Math.min(...lefts) + SPACING - MARGIN) : 0;
 
-        return { top, bottom, right };
+        // Entre les deux panneaux de vie (offsetTop ignore leur animation quand un joueur est touché)
+        const panels = stats.filter(el => el.offsetWidth).sort((a, b) => a.offsetTop - b.offsetTop);
+        const column = panels.length === 2 ? {
+            x: panels[0].offsetLeft + panels[0].offsetWidth / 2,
+            top: panels[0].offsetTop + panels[0].offsetHeight + SPACING * 1.5,
+            bottom: panels[1].offsetTop - SPACING * 1.5
+        } : null;
+
+        return { top, bottom, right, column };
     }
 }

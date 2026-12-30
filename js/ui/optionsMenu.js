@@ -7,6 +7,7 @@ import { DOM } from './dom.js';
 import { getText } from './lang.js';
 import { setupTabs } from './tabs.js';
 import { setupEffectsPanel } from './effectsPanel.js';
+import { setupFullscreenButton } from './fullscreen.js';
 import { isTouch, onInputDeviceChange } from '../core/inputDevice.js';
 import { getBindableActions, getKey, onKeysChange, readKey, resetKeys, setKey } from '../core/keybinds.js';
 
@@ -82,6 +83,7 @@ export function setupOptionsMenu({ onClose }) {
         else refresh();
     }, true);
 
+    setupFullscreenButton();
     const effectsPanel = setupEffectsPanel();
     const tabs = setupTabs("options", {
         onChange: name => {

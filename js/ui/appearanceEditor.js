@@ -5,6 +5,7 @@
 
 import { BodyShapes, Faces, Cheeks, Feet, Accessories, CharacterColors, drawCharacter, normalizeAppearance } from '../render/character/index.js';
 import { onSpritesReady } from '../render/sprites.js';
+import { getCanvasDensity } from './dom.js';
 import { getText, translateLabel } from './lang.js';
 
 /** Rangées de l'éditeur : clé de l'apparence, clé de traduction du titre, options */
@@ -24,7 +25,7 @@ const ROWS = [
  * @param {number} [t=0] : Temps pour les animations (0 = figé)
  */
 function renderPreview(canvas, appearance, t = 0) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getCanvasDensity(canvas);
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;   // Masqué : rien à dessiner
     if (canvas.width !== Math.round(w * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
@@ -40,7 +41,7 @@ function renderPreview(canvas, appearance, t = 0) {
  * Crée l'éditeur d'apparence
  * @param {HTMLElement} container : Élément qui accueille les rangées de choix
  * @param {HTMLCanvasElement} preview : Canvas de l'aperçu animé
- * @return {{get: Function, set: Function, refreshLabels: Function}} Contrôle de l'éditeur
+ * @return {{get: Function, set: Function, refresh: Function, refreshLabels: Function}} Contrôle de l'éditeur
  */
 export function createAppearanceEditor(container, preview) {
     let current = normalizeAppearance();
@@ -118,6 +119,7 @@ export function createAppearanceEditor(container, preview) {
             current = normalizeAppearance(appearance);
             refresh();
         },
+        refresh,
         refreshLabels
     };
 }

@@ -16,8 +16,21 @@ import { createAttackTester } from './attackTester.js';
 const SLOTS = { attaque_special: 0, attaque_special2: 1 };
 
 /**
+ * Agrandissement du menu : il garde les mêmes proportions sur tous les écrans.
+ * Taille 1 = écran de référence de chaque disposition (voir css/personalization.css et css/screens.css).
+ * @return {number} Échelle
+ */
+function getMenuZoom() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const [refW, refH] = W <= H || W < 640 ? [390, 700]   // Portrait
+        : H <= 500 ? [844, 390]                           // Téléphone couché
+        : [1000, 620];                                    // PC, tablette couchée
+    return Math.min(W / refW, H / refH);
+}
+
+/**
  * Crée le sélecteur des deux attaques spéciales : onglets Spécial 1 / Spécial 2 / Ultime, choix et testeur
- * @return {{get: Function, set: Function, stop: Function}} Contrôle du sélecteur
+ * @return {{get: Function, set: Function, stop: Function, redraw: Function}} Contrôle du sélecteur
  */
 function createAttackPicker() {
     let attacks = normalizeAttacks();
@@ -84,7 +97,8 @@ function createAttackPicker() {
             attacks = normalizeAttacks(ids);
             tabs.select("attaque_special");
         },
-        stop: tester.stop
+        stop: tester.stop,
+        redraw: tester.redraw
     };
 }
 
@@ -98,6 +112,15 @@ export function setupPersonalization({ onClose }) {
     const tabs = setupTabs("perso");
     const attackPicker = createAttackPicker();
     const appearanceEditor = createAppearanceEditor(DOM.appearanceOptions, DOM.avatarPreview);
+
+    /** Adapte le menu à l'écran, et redessine ses images à la bonne résolution */
+    function fitScreen() {
+        if (DOM.menuPersonalization.hidden) return;
+        DOM.menuPersonalization.style.setProperty("--menu-zoom", getMenuZoom().toFixed(3));
+        appearanceEditor.refresh();
+        attackPicker.redraw();
+    }
+    window.addEventListener("resize", fitScreen);
 
     const close = () => {
         attackPicker.stop();
@@ -117,6 +140,7 @@ export function setupPersonalization({ onClose }) {
         open() {
             const profile = loadProfile();
             DOM.menuPersonalization.hidden = false;
+            fitScreen();
             tabs.select("character");
             attackPicker.set(profile.attacks);
             appearanceEditor.set(profile.appearance);

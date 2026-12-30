@@ -18,6 +18,13 @@ function statsPanel(id) {
     };
 }
 
+/**
+ * Pixels réels par pixel CSS d'un canvas : densité de l'écran et agrandissement du menu (propriété CSS zoom)
+ * @param {HTMLCanvasElement} canvas : Canvas
+ * @return {number} Résolution à utiliser pour un dessin net
+ */
+export const getCanvasDensity = canvas => Math.min(window.devicePixelRatio || 1, 2) * (canvas.currentCSSZoom || 1);
+
 /** Panneaux de stats (cœurs + énergie) de chaque joueur */
 export const STATS = { p1: statsPanel("stats-p1"), p2: statsPanel("stats-p2") };
 const actionButtons = [...document.querySelectorAll("#ui-container .btn-action")];
@@ -36,6 +43,7 @@ export const DOM = {
     effectRows: [...document.querySelectorAll("[data-effect]")],
     effectsPreview: document.getElementById("effects-preview"),
     btnResetEffects: document.getElementById("btn-reset-effects"),
+    btnFullscreen: document.getElementById("btn-fullscreen"),
     btnBackOptions: document.getElementById("btn-back-options"),
 
     // Menu multijoueur

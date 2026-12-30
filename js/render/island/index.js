@@ -6,9 +6,9 @@
 //
 // Performance : la partie fixe de chaque rangée (faces, décor, roche) est pré-dessinée une fois
 // dans un canvas hors écran (voir getRowLayers) ; seuls les états animés (attaque, déplacement,
-// sélection, drapeau, halo) sont redessinés à chaque image.
+// sélection, halo) sont redessinés à chaque image.
 //
-// Modules : geometry (dimensions), tileSprites (partie fixe, sprites Blender), tileFaces (partie fixe, dessin de secours), tileState (états animés), ambiance (halo, drapeau).
+// Modules : geometry (dimensions), tileSprites (partie fixe, sprites Blender), tileFaces (partie fixe, dessin de secours), tileState (états animés), ambiance (halo).
 
 import { ThemeColors } from '../../core/config.js';
 import { getTileColors } from '../../data/tileTypes.js';
@@ -18,7 +18,7 @@ import { spritesReady, densityStep } from '../sprites.js';
 import { drawFront, drawTop } from './tileFaces.js';
 import { drawTileSprite } from './tileSprites.js';
 import { drawTileState, drawDamageLabels } from './tileState.js';
-import { drawAura, drawFlag } from './ambiance.js';
+import { drawAura } from './ambiance.js';
 
 /**
  * Pré-dessine la partie fixe de chaque rangée dans un canvas hors écran.
@@ -94,9 +94,7 @@ export function drawIsland(ctx, grid, entities = []) {
         const layer = layers[r];
         if (layer) ctx.drawImage(layer.canvas, left + layer.x, top + layer.y, layer.w, layer.h);
         grid.tiles[r].forEach(tile => {
-            if (!tile.active) return;
-            drawTileState(ctx, grid, tile);
-            if (tile === grid.flagTile) drawFlag(ctx, grid, tile);
+            if (tile.active) drawTileState(ctx, grid, tile);
         });
         entities.forEach(e => {
             const row = Math.min(grid.rows - 1, Math.max(0, Math.ceil(e.visualRow - 0.01)));

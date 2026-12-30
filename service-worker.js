@@ -113,6 +113,7 @@ const FILES_TO_CACHE = [
     './js/ui/attackTester.js',
     './js/ui/dom.js',
     './js/ui/effectsPanel.js',
+    './js/ui/fullscreen.js',
     './js/ui/hud.js',
     './js/ui/lang.js',
     './js/ui/langMenu.js',
