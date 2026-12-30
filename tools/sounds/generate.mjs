@@ -36,6 +36,12 @@ function toPhone(samples) {
     return filter(samples, [(1 + c) / 2, -1 - c, (1 + c) / 2, 1 + q, -2 * c, 1 - q]);
 }
 
+/** Coupe les aigus au-dessus de `cutoff` Hz */
+function toSoft(samples, cutoff) {
+    const w = 2 * Math.PI * cutoff / RATE, c = Math.cos(w), q = Math.sin(w) / Math.SQRT2;
+    return filter(samples, [(1 - c) / 2, 1 - c, (1 - c) / 2, 1 + q, -2 * c, 1 - q]);
+}
+
 /** Renforce les aigus de 4 dB : l'oreille y est plus sensible (pondération K de la norme de volume BS.1770) */
 function toEar(samples) {
     const A = 10 ** (4 / 40), w = 2 * Math.PI * 1682 / RATE, c = Math.cos(w), q = Math.sin(w) / Math.SQRT2 * Math.sqrt(A) * 2;
@@ -106,7 +112,7 @@ function render(name, settings) {
 }
 
 mkdirSync(OUT, { recursive: true });
-for (const [name, { level = LEVEL, drive, layers, ...single }] of Object.entries(SOUNDS)) {
+for (const [name, { level = LEVEL, drive, lowpass, layers, ...single }] of Object.entries(SOUNDS)) {
     let mix = [];
     for (const { gain = 1, at = 0, file, ...settings } of layers || [single]) {
         const start = Math.round(at * RATE);
@@ -117,6 +123,7 @@ for (const [name, { level = LEVEL, drive, layers, ...single }] of Object.entries
         const max = getPeak(mix);
         mix = mix.map(v => Math.tanh(v / max * drive));
     }
+    if (lowpass) mix = toSoft(mix, lowpass);
 
     const scale = 10 ** ((level - getLevel(mix)) / 20);
     const peak = scale * getPeak(mix);

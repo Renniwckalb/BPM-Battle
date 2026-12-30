@@ -4,8 +4,8 @@
 
 const STORAGE_KEY = "bpm_keys";
 
-/** Actions associables, dans l'ordre de la barre */
-const ACTIONS = ["mouvement", "attaque_normale", "recharge", "attaque_special", "attaque_ultime", "attaque_special2"];
+/** Actions associables, dans l'ordre de la barre en paysage (celle d'un PC) */
+const ACTIONS = ["mouvement", "attaque_normale", "recharge", "attaque_special", "attaque_special2", "attaque_ultime"];
 
 /** Touches de base selon la langue : mêmes emplacements sur le clavier (AZERTY en français, QWERTY ailleurs) */
 const DEFAULT_KEYS = { fr: "azeqsd", en: "qweasd", zh: "qweasd" };

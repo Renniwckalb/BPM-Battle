@@ -73,11 +73,14 @@ export class Effects {
      * @param {Grid} grid : Grille frappée
      * @param {Array<{col: number, row: number}>} cells : Cases frappées
      * @param {boolean} touched : Un joueur est touché (impact), sinon le coup part dans le vide (souffle)
+     * @param {string} [type] : Type de l'attaque qui arrive ce tour (absent si elle continue seulement) : son propre aux spéciales et à l'ultime
      */
-    strike(grid, cells, touched) {
+    strike(grid, cells, touched, type) {
         const hits = cells.filter(c => grid.getTile(c.col, c.row)?.active);
         if (!hits.length) return;
         this.audio?.play(touched ? "strike" : "whoosh");
+        if (type === "attaque_special") this.audio?.play("special");
+        if (type === "attaque_ultime") this.audio?.play("ultimate");
         hits.forEach(({ col, row }) => {
             const at = this.anchor(grid, col, row);
             this.ring(at, ThemeColors.DAMAGE, 0.6);

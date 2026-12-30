@@ -1,5 +1,5 @@
 // --- MENU DES PARAMÈTRES ---
-// Deux onglets : touches et effets (js/ui/effectsPanel.js).
+// Deux onglets : touches et effets (js/ui/effectsPanel.js). Au doigt, seuls les effets sont affichés.
 // Touches du clavier : une ligne par action (js/core/keybinds.js). Cliquer sur une touche puis appuyer sur la nouvelle.
 // Affiche aussi la touche de chaque action sur son bouton de combat.
 
@@ -7,7 +7,7 @@ import { DOM } from './dom.js';
 import { getText } from './lang.js';
 import { setupTabs } from './tabs.js';
 import { setupEffectsPanel } from './effectsPanel.js';
-import { isTouch } from '../core/inputDevice.js';
+import { isTouch, onInputDeviceChange } from '../core/inputDevice.js';
 import { getBindableActions, getKey, onKeysChange, readKey, resetKeys, setKey } from '../core/keybinds.js';
 
 const KEY_SYMBOLS = { arrowup: "↑", arrowdown: "↓", arrowleft: "←", arrowright: "→" };
@@ -93,6 +93,11 @@ export function setupOptionsMenu({ onClose }) {
         }
     });
 
+    // PC à écran tactile : les touches disparaissent au doigt et reviennent à la souris (onglets masqués par css/menus.css)
+    onInputDeviceChange(() => {
+        if (isTouch() && tabs.current() === "keys") tabs.select("effects");
+    });
+
     onKeysChange(refresh);
     DOM.btnResetKeys.addEventListener("click", () => {
         listening = null;
@@ -109,7 +114,7 @@ export function setupOptionsMenu({ onClose }) {
     return {
         open() {
             DOM.menuOptions.hidden = false;
-            tabs.select(isTouch() ? "effects" : "keys");   // Au doigt, les touches du clavier servent peu
+            tabs.select(isTouch() ? "effects" : "keys");   // Au doigt, les touches du clavier ne servent pas
         }
     };
 }

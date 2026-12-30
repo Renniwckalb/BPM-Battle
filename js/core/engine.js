@@ -176,6 +176,7 @@ export default class GameEngine {
     resetGame() {
         this.tutorial.stop();
         effects.clear();
+        this.audio.stopEnd();
         const layout = this.currentLayout;
         if (this.gridPlayer1.layout !== layout) {
             this.gridPlayer1 = new Grid(0, 0, 0, ThemeColors.GRID_P1, layout);
@@ -492,6 +493,8 @@ export default class GameEngine {
             if (GameConfig.MODE_BPM) this.clock.stop();
             this.gameState = "end";
             UI.showGameOver(this.myRole, this.p1, this.p2);
+            const [me, opponent] = this.myRole === "p2" ? [this.p2, this.p1] : [this.p1, this.p2];
+            this.audio.playEnd(me.hp > 0 ? "win" : opponent.hp > 0 ? "lose" : "draw");
         } else {
             // Action choisie en attendant l'adversaire (BPM en ligne) : elle reste verrouillée pour le prochain "boom"
             this.isResolving = this.isBpmPvp && !!(this.currentP1Action || this.currentP2Action);

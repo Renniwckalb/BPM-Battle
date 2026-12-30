@@ -4,10 +4,12 @@
 
 import { getEffectPower, onEffectsChange } from '../core/effectSettings.js';
 
-const SOUNDS = ["tic", "boom", "charge", "move", "strike", "hurt", "death", "success", "whoosh"];
+const SOUNDS = ["tic", "boom", "charge", "move", "strike", "whoosh", "special", "ultimate", "hurt", "death", "success",
+    "win", "lose", "draw", "select", "back"];
 const FOLDER = "./assets/sounds/";
 const HEADROOM = 0.72;      // Marge pour que plusieurs sons joués ensemble ne saturent pas
 const CHARGE_STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];   // Ré majeur pentatonique, en demi-tons (ré, mi, fa#, la, si...)
+const END_DELAY = 0.5;        // La musique de fin attend que le son du coup fatal soit presque terminé (s)
 const MERGE_DELAY = 0.03;   // Même son demandé deux fois au même instant (les deux joueurs agissent) : joué une fois (s)
 
 export default class AudioManager {
@@ -19,6 +21,7 @@ export default class AudioManager {
         this.output = null;     // Volume général, par lequel passent tous les sons
         this.buffers = {};      // Nom → son prêt à jouer
         this.lastPlayed = {};   // Nom → instant du dernier départ
+        this.endSource = null;  // Musique de fin en cours ou en attente
         onEffectsChange(() => this.applyVolume());
         this.ready = this.load();
     }
@@ -71,20 +74,38 @@ export default class AudioManager {
      * Joue un son
      * @param {string} name : Nom du son (voir SOUNDS)
      * @param {number} [rate=1] : Vitesse de lecture (2 = une octave plus aigu)
+     * @param {number} [delay=0] : Attente avant le départ (s)
+     * @return {AudioBufferSourceNode|null} Son lancé (null si rien n'est joué)
      */
-    play(name, rate = 1) {
+    play(name, rate = 1, delay = 0) {
         const buffer = this.buffers[name];
-        if (!this.ctx || !buffer) return;
+        if (!this.ctx || !buffer) return null;
         this.resume();
         const now = this.ctx.currentTime;
-        if (now - this.lastPlayed[name] < MERGE_DELAY) return;
+        if (now - this.lastPlayed[name] < MERGE_DELAY) return null;
         this.lastPlayed[name] = now;
 
         const source = this.ctx.createBufferSource();
         source.buffer = buffer;
         source.playbackRate.value = rate;
         source.connect(this.output);
-        source.start();
+        source.start(now + delay);
+        return source;
+    }
+
+    /**
+     * Fin de partie : fanfare, défaite ou égalité, après le son du coup fatal
+     * @param {string} result : "win", "lose" ou "draw"
+     */
+    playEnd(result) {
+        this.stopEnd();
+        this.endSource = this.play(result, 1, END_DELAY);
+    }
+
+    /** Coupe la musique de fin (nouvelle partie ou retour au menu) */
+    stopEnd() {
+        this.endSource?.stop();
+        this.endSource = null;
     }
 
     /**

@@ -17,15 +17,22 @@ const FILES_TO_CACHE = [
     './assets/sprites.webp',
 
     // Sons
+    './assets/sounds/back.wav',
     './assets/sounds/boom.wav',
     './assets/sounds/charge.wav',
     './assets/sounds/death.wav',
+    './assets/sounds/draw.wav',
     './assets/sounds/hurt.wav',
+    './assets/sounds/lose.wav',
     './assets/sounds/move.wav',
+    './assets/sounds/select.wav',
+    './assets/sounds/special.wav',
     './assets/sounds/strike.wav',
     './assets/sounds/success.wav',
     './assets/sounds/tic.wav',
+    './assets/sounds/ultimate.wav',
     './assets/sounds/whoosh.wav',
+    './assets/sounds/win.wav',
 
     // Point d'entrée
     './js/main.js',

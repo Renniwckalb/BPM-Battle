@@ -13,7 +13,10 @@ export function setupControls(engine) {
     let introPress = false;   // L'appui en cours a déjà fait avancer l'introduction du tutoriel
 
     // Le navigateur n'autorise (ou ne réactive) le son qu'après un geste du joueur
-    window.addEventListener("click", () => engine.audio.init());
+    window.addEventListener("click", (e) => {
+        engine.audio.init();
+        playMenuSound(engine.audio, e.target);
+    });
     
     if (uiContainer) {
         uiContainer.addEventListener("click", (e) => {
@@ -101,6 +104,19 @@ export function setupControls(engine) {
         const attack = tile && buildAttack(action, me.specialAttacks, tile.col, tile.row);
         oppGrid.aimAt(getAttackCells(attack, oppGrid.cols, oppGrid.rows));
     });
+}
+
+/**
+ * Son des menus : une note qui monte pour avancer ou choisir, qui descend pour revenir en arrière.
+ * Les boutons de combat restent muets : leur action a son propre son.
+ * @param {AudioManager} audio : Sons du jeu
+ * @param {Element} target : Élément cliqué
+ */
+function playMenuSound(audio, target) {
+    const control = target.closest?.("button, .toggle");
+    if (!control || control.classList.contains("btn-action")) return;
+    const isBack = control.id.startsWith("btn-back") || ["btn-menu-principal", "btn-tutorial-quit"].includes(control.id);
+    audio.play(isBack ? "back" : "select");
 }
 
 /**

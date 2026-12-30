@@ -98,7 +98,7 @@ export function applyAttack(attack, ongoing, targetPlayer, targetGrid) {
         const tile = targetGrid.getTile(hit.col, hit.row);
         if (tile && tile.occupant === targetPlayer) damage = Math.max(damage, hit.damage);
     });
-    effects.strike(targetGrid, hits, damage > 0);
+    effects.strike(targetGrid, hits, damage > 0, attack?.type);
     if (damage > 0) takeDamage(targetPlayer, damage);
 
     targetGrid.markThreats(resolveStrikes(next).hits);
