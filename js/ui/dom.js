@@ -98,6 +98,7 @@ export const DOM = {
 
     // Écran de combat
     boutons: actionButtons,
+    rechargeHint: document.getElementById("recharge-hint"),
     energyP1Container: STATS.p1.energy,
     energyP2Container: STATS.p2.energy,
     heartsP1Container: STATS.p1.hearts,
@@ -107,6 +108,10 @@ export const DOM = {
     langMenu: document.getElementById("lang-menu"),
     langOptions: document.querySelectorAll(".lang-option"),
     btnLang: document.getElementById("btn-lang"),
+
+    // Écran de mise à jour
+    updateScreen: document.getElementById("update-screen"),
+    updateVersion: document.getElementById("update-version"),
 
     // Écran de tutoriel
     btnTutorial: document.getElementById("btn-tutorial"),

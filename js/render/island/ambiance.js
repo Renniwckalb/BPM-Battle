@@ -12,6 +12,34 @@ function pixelScale(ctx) {
     return Math.hypot(m.a, m.b) || 1;
 }
 
+const HALO_RATIO = 0.62;   // Hauteur / largeur du halo
+const HALO_SIZE = 256;     // Largeur de l'image : c'est un dégradé doux, l'agrandir ne se voit pas
+const halos = new Map();
+
+/**
+ * Halo pré-dessiné une fois par couleur : recalculer ce dégradé à chaque image était l'un des dessins les plus lents
+ * @param {string} color : Couleur du propriétaire de l'île
+ * @return {HTMLCanvasElement} Image du halo
+ */
+function getHalo(color) {
+    let canvas = halos.get(color);
+    if (canvas) return canvas;
+    const r = HALO_SIZE / 2;
+    canvas = document.createElement("canvas");
+    canvas.width = HALO_SIZE;
+    canvas.height = Math.ceil(HALO_SIZE * HALO_RATIO);
+    const ctx = canvas.getContext("2d");
+    const g = ctx.createRadialGradient(r, r * HALO_RATIO, 0, r, r * HALO_RATIO, r);
+    g.addColorStop(0, withAlpha(color, 0.26));
+    g.addColorStop(1, withAlpha(color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(r, r * HALO_RATIO, r, r * HALO_RATIO, 0, 0, Math.PI * 2);
+    ctx.fill();
+    halos.set(color, canvas);
+    return canvas;
+}
+
 /**
  * Halo coloré (couleur du propriétaire) derrière l'île et petits rochers flottants
  * @param {CanvasRenderingContext2D} ctx : Contexte graphique
@@ -22,13 +50,7 @@ export function drawAura(ctx, grid) {
     const cx = (b.left + b.right) / 2;
     const cy = (b.groundTop + b.ground) / 2;
     const rx = (b.right - b.left) * 0.66;
-    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
-    g.addColorStop(0, withAlpha(grid.color, 0.26));
-    g.addColorStop(1, withAlpha(grid.color, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, rx, rx * 0.62, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.drawImage(getHalo(grid.color), cx - rx, cy - rx * HALO_RATIO, rx * 2, rx * 2 * HALO_RATIO);
 
     // Rochers flottants sous l'île
     const rand = seededRandom(grid.cols * 7 + grid.rows * 3);

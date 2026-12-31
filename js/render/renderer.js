@@ -10,6 +10,7 @@ import { getCameraFocus, drawHighlight } from './tutorialOverlay.js';
 import { updateHUD } from '../ui/hud.js';
 import { frameEase } from './easing.js';
 import { effects } from './effects.js';
+import { onSpritesReady } from './sprites.js';
 
 export default class Renderer {
     /**
@@ -42,6 +43,22 @@ export default class Renderer {
         this.lastFrame = performance.now();
         this.gameLoop = this.gameLoop.bind(this);
         requestAnimationFrame(this.gameLoop);
+
+        // Dès que l'écran titre est au repos (Safari n'a pas requestIdleCallback)
+        const whenIdle = window.requestIdleCallback || (callback => setTimeout(callback, 300));
+        onSpritesReady(() => whenIdle(() => this.warmUp()));
+    }
+
+    /**
+     * Dessine les îles une fois derrière le menu : le navigateur prépare les sprites à l'avance,
+     * au lieu de bloquer la première image de la partie
+     */
+    warmUp() {
+        if (this.engine.gameState !== "menu") return;
+        const { p1, p2, gridPlayer1, gridPlayer2 } = this.engine;
+        this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+        gridPlayer1.draw(this.ctx, [p1]);
+        gridPlayer2.draw(this.ctx, [p2]);
     }
 
     /**

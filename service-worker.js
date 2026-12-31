@@ -38,6 +38,7 @@ const FILES_TO_CACHE = [
     './js/main.js',
 
     // Moteur et configuration
+    './js/core/cellMap.js',
     './js/core/config.js',
     './js/core/effectSettings.js',
     './js/core/engine.js',
@@ -45,6 +46,7 @@ const FILES_TO_CACHE = [
     './js/core/inputDevice.js',
     './js/core/keybinds.js',
     './js/core/profile.js',
+    './js/core/rechargeHint.js',
     './js/core/tempo.js',
     './js/core/tutorialProgress.js',
 
@@ -129,6 +131,7 @@ const FILES_TO_CACHE = [
     './js/ui/tutorialBox.js',
     './js/ui/tutorialMenu.js',
     './js/ui/ui.js',
+    './js/ui/updater.js',
 
     // Librairies externes
     'https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js'
@@ -138,9 +141,10 @@ const FILES_TO_CACHE = [
 self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
-        // cache: 'reload' : on télécharge les fichiers du serveur, jamais une copie périmée du cache HTTP
+        // cache: 'no-cache' : chaque fichier est vérifié auprès du serveur (jamais de copie périmée), mais seuls ceux qui
+        // ont changé sont téléchargés de nouveau
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(FILES_TO_CACHE.map((url) => new Request(url, { cache: 'reload' })));
+            return cache.addAll(FILES_TO_CACHE.map((url) => new Request(url, { cache: 'no-cache' })));
         })
     );
 });

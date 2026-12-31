@@ -2,6 +2,9 @@
 // updateHUD est appelé à chaque image : le DOM n'est modifié que si une valeur a changé.
 
 import { getActionCost } from '../gameplay/combat.js';
+import { GameConfig } from '../core/config.js';
+import { getHintOpacity } from '../core/rechargeHint.js';
+import { getText } from './lang.js';
 import { formatHearts } from '../core/hearts.js';
 import { DOM, STATS } from './dom.js';
 
@@ -135,10 +138,16 @@ function lockAllActions() {
 }
 
 /**
- * Expose l'action en cours au CSS (body[data-action]) : curseur adapté, halo « touchez l'écran » pour la recharge
+ * Expose l'action en cours au CSS (body[data-action]) : curseur adapté, halo « touchez l'écran » pour la recharge.
+ * La bulle du bouton Recharge dit quoi faire ensuite : appuyer encore, ou attendre le BOOM en mode BPM (elle part même sans valider).
+ * Elle s'efface un peu à chaque recharge, puis disparaît pour de bon (js/core/rechargeHint.js).
  * @param {string|null} action : Action sélectionnée (null = aucune)
  */
 export function setActionMode(action) {
+    if (action === "recharge") {
+        DOM.rechargeHint.textContent = getText(GameConfig.MODE_BPM ? "hint_recharge_bpm" : "hint_recharge");
+        DOM.rechargeHint.style.opacity = getHintOpacity();
+    }
     if (action) document.body.dataset.action = action;
     else delete document.body.dataset.action;
 }

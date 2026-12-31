@@ -42,7 +42,7 @@ export function drawTileState(ctx, grid, tile) {
         drawReticle(ctx, grid, tile, tile.isAimed ? 1 : 0.45 + pulse * 0.4);
     } else if (tile.isReachable) {
         ctx.globalAlpha = 0.65 + Math.sin(Date.now() / 260) * 0.2;
-        fillTop(ctx, grid, tile, tile.fallDamage > 0 ? ThemeColors.FALL : ThemeColors.REACHABLE, 0.12);
+        fillTop(ctx, grid, tile, tile.damage > 0 ? ThemeColors.FALL : ThemeColors.REACHABLE, 0.12);
         ctx.globalAlpha = 1;
         const p = grid.getCellCenter(c, r, tile.height);
         ctx.beginPath();
@@ -81,9 +81,9 @@ function drawThreat(ctx, grid, tile) {
 export function drawDamageLabels(ctx, grid) {
     grid.tiles.forEach(row => row.forEach(tile => {
         if (!tile.active) return;
-        if (tile.isTargetable && tile.isAimed && tile.aimDamage > 1) drawDamage(ctx, grid, tile, tile.aimDamage);
+        if (tile.isTargetable && tile.isAimed && tile.damage > 1) drawDamage(ctx, grid, tile, tile.damage);
         // Chute : la couleur de la case suffit, le chiffre n'apparaît qu'au survol
-        else if (tile.isReachable && tile.isAimed && tile.fallDamage > 0) drawDamage(ctx, grid, tile, tile.fallDamage);
+        else if (tile.isReachable && tile.isAimed && tile.damage > 0) drawDamage(ctx, grid, tile, tile.damage);
     }));
 }
 

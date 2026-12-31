@@ -19,6 +19,27 @@ export function getActionCost(type) {
 }
 
 /**
+ * Une feinte n'a de sens que si la file montre l'attaque sans montrer ses cases
+ * @return {boolean} Vrai si les règles de la partie permettent les feintes
+ */
+export const canFeint = () => GameConfig.MODE_BPM && GameConfig.BPM_QUEUE_SIZE > 0 && !GameConfig.BPM_QUEUE_DETAILED;
+
+/**
+ * Mode BPM : ce que devient une action choisie mais pas validée au BOOM.
+ *  - Recharge : jouée normalement.
+ *  - Attaque, spéciale ou ultime : feinte { type, feint: true }. Elle occupe la file comme une vraie attaque,
+ *    mais ne frappe rien et ne coûte pas d'énergie (il faut quand même en avoir assez pour l'attaque montrée).
+ * @param {string|null} button : Bouton d'action choisi
+ * @param {Player} player : Joueur
+ * @return {Object|null} Action à jouer (null = rien)
+ */
+export function buildUnconfirmedAction(button, player) {
+    if (button === "recharge") return { type: "recharge" };
+    if (!button?.startsWith("attaque") || !canFeint() || player.energy < getActionCost(button)) return null;
+    return { type: button === "attaque_special2" ? "attaque_special" : button, feint: true };
+}
+
+/**
  * Génère une action aléatoire cohérente pour l'intelligence artificielle
  * @param {Player} p1 : Joueur adverse (cible)
  * @param {Player} p2 : Joueur contrôlé par l'IA
@@ -38,11 +59,10 @@ export function generateAIPick(p1, p2) {
     } else if (randomPick > 0.5) {
         return { type: "recharge" };
     } else {
-        const cells = Array.from(SpecialRules.getReachableCells(p2));
         // L'IA évite les chutes qui blessent
-        const reachable = cells.filter(([, move]) => move.damage === 0).map(([key]) => key);
+        const reachable = SpecialRules.getReachableCells(p2).toArray().filter(cell => cell.damage === 0);
         if (reachable.length > 0) {
-            const [col, row] = reachable[Math.floor(Math.random() * reachable.length)].split(',').map(Number);
+            const { col, row } = reachable[Math.floor(Math.random() * reachable.length)];
             return { type: "mouvement", col, row };
         }
         return { type: "recharge" };
@@ -57,11 +77,12 @@ export function generateAIPick(p1, p2) {
 export function executeAction(player, action) {
     if (action.type === "mouvement") {
         // Case hors d'atteinte (message réseau invalide) : le joueur reste sur place
-        const move = SpecialRules.getReachableCells(player).get(`${action.col},${action.row}`);
-        if (move) {
+        const reachable = SpecialRules.getReachableCells(player);
+        if (reachable.has(action.col, action.row)) {
+            const damage = reachable.getDamage(action.col, action.row);
             player.moveTo(action.col, action.row);
             effects.move(player);
-            if (move.damage > 0) takeDamage(player, move.damage, true);   // Chute
+            if (damage > 0) takeDamage(player, damage, true);   // Chute
         }
     }
     if (action.type === "recharge") {
@@ -76,7 +97,7 @@ export function executeAction(player, action) {
  * @param {Object} attack : Objet représentant l'attaque 
  */
 export function consumeAttackEnergy(player, attack) {
-    if (!attack) return;
+    if (!attack || attack.feint) return;
     player.energy -= getActionCost(attack.type);
 }
 

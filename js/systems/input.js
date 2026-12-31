@@ -96,7 +96,7 @@ export function setupControls(engine) {
         const p = engine.renderer.camera.toWorld(event.clientX, event.clientY);
         if (action === "mouvement") {
             const target = myGrid.getClickedCell(p.x, p.y);
-            myGrid.aimAt(target ? [{ col: target.col, row: target.row, damage: 0 }] : []);
+            myGrid.aimAt(target ? [{ col: target.col, row: target.row }] : []);
             return;
         }
         if (!action.startsWith("attaque")) return;

@@ -127,6 +127,9 @@ export default {
     energy: "能量：",
     action_move: "移动",
     action_charge: "充能",
+    action_confirm: "确认",
+    hint_recharge: "再按一次！",
+    hint_recharge_bpm: "“嘭”时执行！",
     action_attack: "攻击",
     action_special: "特殊 1",
     action_special2: "特殊 2",
@@ -134,6 +137,8 @@ export default {
 
     // Ecran de fin
     waiting_rematch: "等待对手...",
+    update_title: "新版本！",
+    update_text: "正在安装更新…",
     btn_rematch: "再来一局",
     btn_main_menu: "主菜单",
     win: "胜利！",
@@ -153,7 +158,8 @@ export default {
     tut_success: "做得好！",
     tut_wait_boom: "准备好了！等待“嘭”…",
     tut_aim_mouvement: "[点按|点击]你岛上的一个浅色格子。",
-    tut_aim_recharge: "[点按|点击]任意位置，或再按一次 {recharge}。",
+    tut_aim_recharge: "再按一次 {recharge} 来确认！",
+    tut_aim_recharge_bpm: "已选择！充能会在“嘭”时自动执行。",
     tut_aim_attaque: "[点按|点击]对手所在的格子！",
 
     // Leçon 1 : les bases
@@ -162,7 +168,7 @@ export default {
     tut_basics_me: "这是你！你在自己的岛上移动。",
     tut_basics_foe: "这是你的对手。清空对手所有的心就能获胜！",
     tut_basics_move: "要移动，请选择 {mouvement}。",
-    tut_basics_charge: "攻击需要能量。使用 {recharge}！",
+    tut_basics_charge: "攻击需要能量。按两次 {recharge}：先选择，再确认！",
     tut_basics_attack: "你有 1 点能量：选择 {attaque_normale}！",
     tut_basics_dodge: "对手瞄准了你的格子！移动总是先于攻击：用 {mouvement} 闪避。",
     tut_basics_dodge_aim: "逃到一个浅色格子！",
@@ -210,11 +216,13 @@ export default {
     tut_bpm_charge: "你跟上节奏了！现在 {recharge}。",
     tut_bpm_attack: "在这里，攻击会延迟到达。发动 {attaque_normale}！",
     tut_bpm_watch: "看队列：你的攻击每次“嘭”前进一格，然后命中。",
-    tut_bpm_dodge: "危险！你岛旁的队列显示了被瞄准的格子。快 {mouvement}！",
+    tut_bpm_dodge: "危险！你岛旁的队列预告了一次攻击，目标是你的格子。快 {mouvement}！",
     tut_bpm_dodge_aim: "离开被瞄准的格子！",
     tut_bpm_dodge_fail: "被击中了！再来一次：在攻击到达前 {mouvement}。",
+    tut_bpm_feint: "虚张声势！选择 {attaque_normale}，但在“嘭”之前不要瞄准任何格子。",
+    tut_bpm_feint_aim: "什么都别瞄准，等待“嘭”：队列会预告一次攻击……但它不会到来！",
     tut_bpm_finish: "保持节奏：充能、攻击，清空对手的心！",
-    tut_bpm_end: "留意你岛旁的队列来闪避，并瞄准攻击到达时对手会在的位置。",
+    tut_bpm_end: "队列只预告攻击，不显示格子……有些还是佯攻！佯攻也适用于特殊攻击和终极攻击，且不消耗能量。",
 
     // Mode BPM
     label_bpm_mode: "节奏模式 (BPM)：",

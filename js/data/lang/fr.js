@@ -127,6 +127,9 @@ export default {
     energy: "Énergie : ",
     action_move: "Déplacement",
     action_charge: "Recharge",
+    action_confirm: "Valider",
+    hint_recharge: "Appuie encore !",
+    hint_recharge_bpm: "Part au BOOM !",
     action_attack: "Attaque",
     action_special: "Spécial 1",
     action_special2: "Spécial 2",
@@ -134,6 +137,8 @@ export default {
 
     // Ecran de fin
     waiting_rematch: "En attente de l'adversaire...",
+    update_title: "Nouvelle version !",
+    update_text: "Installation de la mise à jour…",
     btn_rematch: "Rejouer",
     btn_main_menu: "Menu principal",
     win: "VICTOIRE !",
@@ -153,7 +158,8 @@ export default {
     tut_success: "Bien joué !",
     tut_wait_boom: "C'est prêt ! Attends le BOOM…",
     tut_aim_mouvement: "[Touche|Clique sur] une case claire de ton île.",
-    tut_aim_recharge: "[Touche l'écran|Clique] n'importe où, ou appuie encore sur {recharge}.",
+    tut_aim_recharge: "Appuie une 2e fois sur {recharge} pour valider !",
+    tut_aim_recharge_bpm: "C'est choisi ! La recharge part toute seule au BOOM.",
     tut_aim_attaque: "[Touche|Clique sur] la case de l'adversaire !",
 
     // Leçon 1 : les bases
@@ -162,7 +168,7 @@ export default {
     tut_basics_me: "C'est toi ! Tu te déplaces sur ton île.",
     tut_basics_foe: "Voici ton adversaire. Vide tous ses cœurs pour gagner !",
     tut_basics_move: "Pour bouger, choisis {mouvement}.",
-    tut_basics_charge: "Attaquer demande de l'énergie. Fais une {recharge} !",
+    tut_basics_charge: "Attaquer demande de l'énergie. Appuie 2 fois sur {recharge} : choisir, puis valider !",
     tut_basics_attack: "Tu as 1 énergie : choisis {attaque_normale} !",
     tut_basics_dodge: "Il vise ta case ! On bouge toujours avant les coups : esquive avec {mouvement}.",
     tut_basics_dodge_aim: "Sauve-toi sur une case claire !",
@@ -210,11 +216,13 @@ export default {
     tut_bpm_charge: "Tu as le rythme ! Maintenant, {recharge}.",
     tut_bpm_attack: "Ici, les attaques arrivent en retard. Lance une {attaque_normale} !",
     tut_bpm_watch: "Regarde la file : ton attaque avance à chaque BOOM, puis elle frappe.",
-    tut_bpm_dodge: "Danger ! La file de ton île montre la case visée. {mouvement}, vite !",
+    tut_bpm_dodge: "Danger ! La file de ton île annonce une attaque, et elle vise ta case. {mouvement}, vite !",
     tut_bpm_dodge_aim: "Quitte la case visée !",
     tut_bpm_dodge_fail: "Touché ! On recommence : {mouvement} avant que l'attaque arrive.",
+    tut_bpm_feint: "Bluffe ! Choisis {attaque_normale}, mais ne vise aucune case avant le BOOM.",
+    tut_bpm_feint_aim: "Ne vise rien, attends le BOOM : la file annoncera une attaque… qui n'arrivera pas !",
     tut_bpm_finish: "Garde le rythme : recharge, attaque, et vide ses cœurs !",
-    tut_bpm_end: "Surveille la file de ton île pour esquiver, et vise là où l'adversaire sera quand ton attaque arrivera.",
+    tut_bpm_end: "La file annonce les attaques, pas leurs cases… et certaines sont des feintes ! La feinte marche aussi avec les spéciales et l'ultime, et ne coûte pas d'énergie.",
 
     // Mode BPM
     label_bpm_mode: "Mode Rythme (BPM) :",

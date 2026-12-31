@@ -179,6 +179,44 @@
     box-shadow: inset 0 0 0 4px var(--cream), 0 6px 0 var(--wood-dark), var(--drop-soft);
 }
 
+/* Écran de mise à jour (js/ui/updater.js) */
+#update-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    font-size: 18px;
+    text-align: center;
+    color: #F3E5C2;
+    background: linear-gradient(#1E2A52, #0E1430);
+    animation: fadeIn 0.2s ease-out;
+}
+#update-screen[hidden] { display: none; }
+#update-screen b { font-size: clamp(26px, 7vw, 40px); }
+#update-version { color: #EAE178; }
+.update-bar {
+    width: min(70vw, 280px);
+    height: 18px;
+    background: #6B4B5B;
+    border: 3px solid #C49A6C;
+    border-radius: 9px;
+    overflow: hidden;
+}
+.update-bar::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background: #A4C263;
+    transform-origin: left;
+    animation: update-fill 1.2s ease-in-out both;
+}
+@keyframes update-fill { from { transform: scaleX(0); } }
+
 /* Message temporaire (js/ui/toast.js) */
 #toast {
     position: fixed;

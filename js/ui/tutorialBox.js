@@ -8,6 +8,7 @@
 import { DOM } from './dom.js';
 import { getText, hasText } from './lang.js';
 import { formatKey } from './optionsMenu.js';
+import { GameConfig } from '../core/config.js';
 import { getKey } from '../core/keybinds.js';
 import { isTouch } from '../core/inputDevice.js';
 
@@ -53,7 +54,7 @@ function getMessage({ key, phase, action }) {
     if (phase === "wait") return getText("tut_wait_boom");
     const family = action?.startsWith("attaque") ? "attaque" : action;
     // Recharger se joue n'importe où : le texte _aim de l'étape, qui désigne une case, ne convient pas
-    if (phase === "aim" && action === "recharge") return getText("tut_aim_recharge");
+    if (phase === "aim" && action === "recharge") return getText(GameConfig.MODE_BPM ? "tut_aim_recharge_bpm" : "tut_aim_recharge");
     const candidates = {
         fail: action ? [`${key}_fail`, `${key}_aim`, `tut_aim_${family}`] : [`${key}_fail`],
         aim: [`${key}_aim`, `tut_aim_${family}`]

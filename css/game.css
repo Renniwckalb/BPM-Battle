@@ -61,8 +61,48 @@
     box-shadow: inset 0 -3px 0 #7E9A45, 0 1px 0 var(--plum);
 }
 .btn-action.actif .action-icon { animation: icon-pop 0.28s cubic-bezier(.2, 1.6, .4, 1); }
-/* Recharge choisie : le bouton respire, un second appui la valide */
-.btn-action.actif[data-action="recharge"] { animation: hud-glow 1s ease-in-out infinite; }
+/* Recharge choisie : elle n'a pas de case à viser. Le bouton devient un gros « Valider » vert, avec une bulle qui
+   invite à appuyer encore. En mode BPM, la bulle rappelle qu'elle part au BOOM, même sans valider. */
+.action-icon-check, .action-confirm, .action-hint { display: none; }
+.btn-action.actif[data-action="recharge"] {
+    color: #FFFFFF;
+    background: #5E8F2F;
+    box-shadow: inset 0 -4px 0 #42681F, 0 3px 0 var(--plum);
+    animation: confirm-press 1.1s ease-in-out infinite;
+}
+.btn-action.actif[data-action="recharge"] :is(.action-icon-zap, .action-label:not(.action-confirm)) { display: none; }
+.btn-action.actif[data-action="recharge"] :is(.action-icon-check, .action-confirm) { display: block; }
+.action-icon-check { stroke: #FFFFFF; stroke-width: 4; }
+.btn-action.actif .action-hint {
+    --hint-shift: -50%;
+    display: block;
+    position: absolute;
+    bottom: calc(100% + 12px);
+    left: 50%;
+    z-index: 1;
+    padding: 5px 10px 7px;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.1;
+    white-space: nowrap;
+    color: var(--plum);
+    background: #FFF3B0;
+    border: 2px solid var(--plum);
+    border-radius: 9px;
+    box-shadow: 0 3px 0 rgba(20, 24, 52, 0.45);
+    pointer-events: none;
+    transform: translateX(var(--hint-shift));
+    animation: hint-bounce 1.1s ease-in-out infinite;
+}
+.action-hint::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    border: 7px solid transparent;
+    border-top-color: var(--plum);
+    transform: translateX(-50%);
+}
 .btn-action.disabled {
     color: #8C7F86;
     background: #CFC6B4;
@@ -132,6 +172,9 @@ body[data-input="mouse"] .key-hint {
     .btn-action { flex-direction: row; justify-content: center; gap: 4px; padding: 8px 3px 11px; }
     .action-icon { width: 17px; height: 17px; }
     .action-label { width: auto; font-size: clamp(9px, 2.9vw, 14px); }
+    /* Bulle à gauche du panneau de vie, pour ne pas cacher l'énergie */
+    .btn-action.actif .action-hint { --hint-shift: 0; left: auto; right: 46px; }
+    .action-hint::after { left: auto; right: 12px; }
 }
 
 /* --- Panneaux de stats (cœurs + énergie), bordure à la couleur du joueur --- */
@@ -222,6 +265,11 @@ body[data-action="recharge"]::after {
     0%, 100% { box-shadow: 0 0 0 2px rgba(234, 225, 120, 0); background-color: transparent; }
     50% { box-shadow: 0 0 16px 2px rgba(234, 225, 120, 0.9); background-color: rgba(234, 225, 120, 0.2); }
 }
+@keyframes confirm-press {
+    0%, 100% { transform: none; }
+    50% { transform: scale(1.07); box-shadow: inset 0 -4px 0 #42681F, 0 3px 0 var(--plum), 0 0 18px 4px rgba(234, 225, 120, 0.9); }
+}
+@keyframes hint-bounce { 0%, 100% { transform: translate(var(--hint-shift), 0); } 50% { transform: translate(var(--hint-shift), 4px); } }
 @keyframes icon-pop { from { transform: scale(0.7) rotate(-10deg); } }
 @keyframes energy-gain {
     40% { transform: scale(1.35); background-color: rgba(234, 225, 120, 0.55); }

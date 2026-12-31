@@ -127,6 +127,9 @@ export default {
     energy: "Energy: ",
     action_move: "Move",
     action_charge: "Recharge",
+    action_confirm: "Confirm",
+    hint_recharge: "Press again!",
+    hint_recharge_bpm: "Goes on the BOOM!",
     action_attack: "Attack",
     action_special: "Special 1",
     action_special2: "Special 2",
@@ -134,6 +137,8 @@ export default {
 
     // Ecran de fin
     waiting_rematch: "Waiting for opponent...",
+    update_title: "New version!",
+    update_text: "Installing the update…",
     btn_rematch: "Rematch",
     btn_main_menu: "Main Menu",
     win: "VICTORY!",
@@ -153,7 +158,8 @@ export default {
     tut_success: "Well done!",
     tut_wait_boom: "Ready! Wait for the BOOM…",
     tut_aim_mouvement: "[Tap|Click] a light cell on your island.",
-    tut_aim_recharge: "[Tap|Click] anywhere, or press {recharge} again.",
+    tut_aim_recharge: "Press {recharge} a 2nd time to confirm!",
+    tut_aim_recharge_bpm: "Selected! Recharge goes off by itself on the BOOM.",
     tut_aim_attaque: "[Tap|Click] your opponent's cell!",
 
     // Leçon 1 : les bases
@@ -162,7 +168,7 @@ export default {
     tut_basics_me: "This is you! You move around your own island.",
     tut_basics_foe: "This is your opponent. Empty all their hearts to win!",
     tut_basics_move: "To move, choose {mouvement}.",
-    tut_basics_charge: "Attacking takes energy. Use {recharge}!",
+    tut_basics_charge: "Attacking takes energy. Press {recharge} twice: choose, then confirm!",
     tut_basics_attack: "You have 1 energy: choose {attaque_normale}!",
     tut_basics_dodge: "They're aiming at your cell! Moves always happen before hits: dodge with {mouvement}.",
     tut_basics_dodge_aim: "Escape to a light cell!",
@@ -210,11 +216,13 @@ export default {
     tut_bpm_charge: "You've got the rhythm! Now, {recharge}.",
     tut_bpm_attack: "Here, attacks land late. Launch an {attaque_normale}!",
     tut_bpm_watch: "Watch the queue: your attack moves up on every BOOM, then it hits.",
-    tut_bpm_dodge: "Danger! The queue by your island shows the targeted cell. {mouvement}, quick!",
+    tut_bpm_dodge: "Danger! The queue by your island announces an attack, and it targets your cell. {mouvement}, quick!",
     tut_bpm_dodge_aim: "Leave the targeted cell!",
     tut_bpm_dodge_fail: "Hit! Let's try again: {mouvement} before the attack lands.",
+    tut_bpm_feint: "Bluff! Choose {attaque_normale}, but don't target any cell before the BOOM.",
+    tut_bpm_feint_aim: "Target nothing and wait for the BOOM: the queue will announce an attack… that never lands!",
     tut_bpm_finish: "Keep the beat: recharge, attack, and empty their hearts!",
-    tut_bpm_end: "Watch the queue by your island to dodge, and aim where your opponent will be when your attack lands.",
+    tut_bpm_end: "The queue announces attacks, not their cells… and some are feints! Feints also work with specials and the ultimate, and cost no energy.",
 
     // Mode BPM
     label_bpm_mode: "Rhythm Mode (BPM):",

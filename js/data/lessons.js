@@ -15,6 +15,7 @@
 //   done     : vrai = étape réussie (par défaut : dès qu'une action est jouée)
 //   failed   : vrai = étape à recommencer
 //   marks    : cases à montrer du doigt une fois l'action choisie (par défaut : l'adversaire pour une attaque)
+//   feint    : mode BPM, une attaque choisie sans viser de case part en feinte au BOOM (ailleurs, elle est ignorée)
 //   free     : le joueur se débrouille, la consigne ne change pas quand il choisit une action
 //   focus / frame / hud : caméra, cadre sur le terrain, panneau mis en avant (voir js/render/tutorialOverlay.js)
 
@@ -28,6 +29,10 @@ const ALL_ATTACKS = ["attaque_normale", "attaque_special", "attaque_special2", "
 const cellOf = player => ({ col: player.col, row: player.row });
 const isCell = (a, col, row) => a.col === col && a.row === row;
 const canReach = (engine, col, row) => SpecialRules.canMove(engine.p1, col, row);
+const isSafeMove = (engine, { col, row }) => {
+    const reachable = SpecialRules.getReachableCells(engine.p1);
+    return reachable.has(col, row) && reachable.getDamage(col, row) === 0;
+};
 
 /**
  * Dégâts qu'une attaque du joueur ferait à l'adversaire s'il ne bouge pas
@@ -45,15 +50,14 @@ const finalFight = {
     accept: () => true,
     opponent: ({ p2 }, action) => {
         if (action.type !== "recharge") return null;
-        const cells = [...SpecialRules.getReachableCells(p2).keys()];
-        const [col, row] = cells[Math.floor(Math.random() * cells.length)].split(",").map(Number);
+        const cells = SpecialRules.getReachableCells(p2).toArray();
+        const { col, row } = cells[Math.floor(Math.random() * cells.length)];
         return { type: "mouvement", col, row };
     },
     done: ({ p2 }) => p2.hp <= 0
 };
 
 const relief = { ...GamePresets.classique, LIMITED_MOVE_RANGE: true, FALL_DAMAGE: true };
-const rhythm = { ...GamePresets.bpmTutoriel, BPM_QUEUE_DETAILED: true };
 
 export const LESSONS = [
     // Se déplacer, recharger, attaquer, esquiver
@@ -147,10 +151,8 @@ export const LESSONS = [
             {
                 id: "safe", actions: ["mouvement", "recharge"],
                 setup: e => { e.p1.placeAt(0, 0); e.p1.moveRange = 1; },
-                accept: (e, a) => a.type === "recharge" || SpecialRules.getReachableCells(e.p1).get(`${a.col},${a.row}`)?.damage === 0,
-                marks: e => [...SpecialRules.getReachableCells(e.p1)]
-                    .filter(([, move]) => move.damage === 0)
-                    .map(([key]) => { const [col, row] = key.split(",").map(Number); return { col, row }; }),
+                accept: (e, a) => a.type === "recharge" || isSafeMove(e, a),
+                marks: e => SpecialRules.getReachableCells(e.p1).toArray().filter(cell => cell.damage === 0),
                 done: e => SpecialRules.getLevel(e.p1, e.p1.col, e.p1.row) === 1
             },
             { id: "attack", actions: ["attaque_normale"], setup: e => { e.p1.energy = Math.max(1, e.p1.energy); e.p2.placeAt(0, 0); } }
@@ -160,7 +162,7 @@ export const LESSONS = [
     // Mode BPM : rythme et file d'attente
     {
         id: "bpm",
-        rules: rhythm,
+        rules: GamePresets.bpmTutoriel,
         map: "classicLayout",
         practice: { rules: GamePresets.bpmTutoriel, map: "classicLayout" },
         steps: [
@@ -176,7 +178,12 @@ export const LESSONS = [
                 failed: e => e.p1.hp < 3
             },
             {
-                ...finalFight, id: "finish", actions: ["mouvement", "attaque_normale", "recharge"],
+                id: "feint", actions: ["attaque_normale"], frame: "oppQueue", feint: true,
+                setup: e => { e.p1.energy = Math.max(1, e.p1.energy); },
+                accept: (e, a) => !!a.feint
+            },
+            {
+                ...finalFight, id: "finish", actions: ["mouvement", "attaque_normale", "recharge"], feint: true,
                 opponent: () => null,
                 suggest: e => (e.p1.energy >= 1 ? "attaque_normale" : "recharge")
             }

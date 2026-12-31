@@ -1,5 +1,6 @@
 // js/gameplay/rules.js
 import { GameConfig } from '../core/config.js';
+import CellMap from '../core/cellMap.js';
 
 // Relief : effet de la différence de niveau entre deux cases
 export const RELIEF = {
@@ -66,20 +67,20 @@ export const SpecialRules = {
      * Dans les deux cas, la chute compare la case de départ et la case d'arrivée du tour : passer par une
      * marche n'évite les dégâts que si on s'y arrête.
      * @param {Player} player - Joueur concerné
-     * @return {Map<string, {cost: number, damage: number}>} Clé "col,row" → coût et cœurs perdus
+     * @return {CellMap} Cases accessibles, avec leur coût et les cœurs perdus
      */
     getReachableCells(player) {
         const grid = player.grid;
-        const start = `${player.col},${player.row}`;
-        const reachable = new Map();
+        const startCol = player.col, startRow = player.row;
+        const reachable = new CellMap(grid.cols, grid.rows);
 
         if (!GameConfig.LIMITED_MOVE_RANGE) {
             const level = this.getLevel(player, player.col, player.row);
             for (let r = 0; r < grid.rows; r++) {
                 for (let c = 0; c < grid.cols; c++) {
-                    if (`${c},${r}` === start || !player.canMoveTo(c, r)) continue;
+                    if ((c === startCol && r === startRow) || !player.canMoveTo(c, r)) continue;
                     const step = this.getStep(level, this.getLevel(player, c, r));
-                    if (step) reachable.set(`${c},${r}`, step);
+                    if (step) reachable.set(c, r, step.cost, step.damage);
                 }
             }
             return reachable;
@@ -87,23 +88,21 @@ export const SpecialRules = {
 
         // Coût du chemin le plus court vers chaque case (une case est revisitée si on trouve moins cher)
         const startLevel = this.getLevel(player, player.col, player.row);
-        const costs = new Map([[start, 0]]);
-        const queue = [{ col: player.col, row: player.row, cost: 0 }];
+        const queue = [{ col: startCol, row: startRow, cost: 0 }];
         const dirs = [[0, -1], [0, 1], [-1, 0], [1, 0]];   // Haut, bas, gauche, droite
-        while (queue.length) {
-            const pos = queue.shift();
+        for (let i = 0; i < queue.length; i++) {
+            const pos = queue[i];
             const level = this.getLevel(player, pos.col, pos.row);
             for (const [dc, dr] of dirs) {
                 const col = pos.col + dc, row = pos.row + dr;
-                if (!player.canMoveTo(col, row)) continue;
+                if ((col === startCol && row === startRow) || !player.canMoveTo(col, row)) continue;
                 const targetLevel = this.getLevel(player, col, row);
                 const step = this.getStep(level, targetLevel);
                 if (!step) continue;
-                const key = `${col},${row}`, cost = pos.cost + step.cost;
-                if (cost > player.moveRange || cost >= (costs.get(key) ?? Infinity)) continue;
+                const cost = pos.cost + step.cost;
+                if (cost > player.moveRange || cost >= reachable.getCost(col, row)) continue;
 
-                costs.set(key, cost);
-                reachable.set(key, { cost, damage: this.getFallDamage(startLevel, targetLevel) });
+                reachable.set(col, row, cost, this.getFallDamage(startLevel, targetLevel));
                 queue.push({ col, row, cost });
             }
         }
@@ -118,7 +117,7 @@ export const SpecialRules = {
      * @return {boolean} Vrai si le déplacement est autorisé
      */
     canMove(player, targetCol, targetRow) {
-        return this.getReachableCells(player).has(`${targetCol},${targetRow}`);
+        return this.getReachableCells(player).has(targetCol, targetRow);
     },
 
     /**

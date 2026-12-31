@@ -48,6 +48,25 @@ export function getQueuePosition(grid, dims, side, queueSize) {
     };
 }
 
+// Cases touchées par chaque attaque de la file : calculées une fois, oubliées avec l'attaque
+const targetsOf = new WeakMap();
+
+/**
+ * Cases touchées par une attaque de la file détaillée
+ * @param {Object|null} act : Attaque (jamais modifiée une fois dans la file)
+ * @param {Grid} grid : Grille visée
+ * @return {Set<number>|null} Positions (tile.ptr), ou null si l'emplacement est vide
+ */
+function getTargets(act, grid) {
+    if (!act) return null;
+    let targets = targetsOf.get(act);
+    if (!targets) {
+        targets = new Set(getAttackCells(act, grid.cols, grid.rows).map(t => t.row * grid.cols + t.col));
+        targetsOf.set(act, targets);
+    }
+    return targets;
+}
+
 /**
  * Dessine un emplacement de la file
  */
@@ -66,14 +85,13 @@ function drawSlot(ctx, grid, act, x, y, dims, playerColor, showMiniGrid, alpha) 
     ctx.stroke();
 
     if (showMiniGrid) {
-        // Cases touchées, calculées une seule fois par emplacement
-        const targeted = new Set(getAttackCells(act, grid.cols, grid.rows).map(t => t.row * grid.cols + t.col));
+        const targeted = getTargets(act, grid);
         const targetColor = act && act.type === "attaque_normale" ? playerColor : ThemeColors.DANGER;
         for (let r = 0; r < grid.rows; r++) {
             for (let c = 0; c < grid.cols; c++) {
                 const tile = grid.tiles[r][c];
                 if (!tile || !tile.active) continue;
-                ctx.fillStyle = targeted.has(r * grid.cols + c) ? targetColor : ThemeColors.SURFACE;
+                ctx.fillStyle = targeted?.has(tile.ptr) ? targetColor : ThemeColors.SURFACE;
                 ctx.fillRect(x + c * miniCellSize + 1, y + r * miniCellSize + 1, miniCellSize - 2, miniCellSize - 2);
             }
         }

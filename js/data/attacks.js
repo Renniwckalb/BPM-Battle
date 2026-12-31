@@ -157,21 +157,21 @@ function fuse(specials, cells, center) {
  * Décompose une attaque en frappes, cases ramenées dans la grille (une zone qui déborde reprend de l'autre côté).
  * Ultime : si une des attaques est une fusion, elles n'en font plus qu'une (voir fuse) ;
  * sinon les deux attaques partent ensemble et leurs dégâts s'additionnent sur les cases communes.
- * @param {{type: string, id?: string, ids?: string[], col: number, row: number}|null} attack : Attaque
+ * @param {{type: string, id?: string, ids?: string[], col: number, row: number}|null} attack : Attaque (une feinte ne frappe rien)
  * @param {number} cols : Nombre de colonnes de la grille ciblée
  * @param {number} rows : Nombre de lignes de la grille ciblée
  * @return {Array<{steps: Array<Array<{col: number, row: number}>>, damage: number}>} Frappes (steps = cases touchées à chaque tour)
  */
 export function getAttackStrikes(attack, cols, rows) {
-    if (!attack) return [];
+    if (!attack || attack.feint) return [];
     const wrap = (v, n) => ((v % n) + n) % n;
     const zone = targets => {
-        const cells = new Map();
+        const cells = [];
         targets.forEach(t => {
             const col = wrap(t.col, cols), row = wrap(t.row, rows);
-            cells.set(`${col},${row}`, { col, row });
+            if (!cells.some(cell => cell.col === col && cell.row === row)) cells.push({ col, row });
         });
-        return [...cells.values()];
+        return cells;
     };
     const center = singleCell(attack.col, attack.row);
     if (attack.type === "attaque_normale") return [{ steps: [zone(center)], damage: 1 }];
@@ -188,6 +188,11 @@ export function getAttackStrikes(attack, cols, rows) {
     return [fuse(specials, zone(zoneFirst.flatMap(targetsOf)), zone(center)[0])];
 }
 
+// Dégâts par case pendant un calcul, en mémoire brute (voir js/core/cellMap.js). Les cases sont déjà ramenées dans la grille.
+const MAX_COLS = 64;
+const damageAt = new Float32Array(MAX_COLS * MAX_COLS);
+const cellPtr = ({ col, row }) => row * MAX_COLS + col;
+
 /**
  * Joue un tour de frappes : les dégâts de toutes les frappes s'additionnent sur chaque case
  * @param {Array<Object>} strikes : Frappes en cours (voir getAttackStrikes)
@@ -195,13 +200,19 @@ export function getAttackStrikes(attack, cols, rows) {
  *         Cases touchées ce tour, et frappes qui continuent au tour suivant
  */
 export function resolveStrikes(strikes) {
-    const hits = new Map();
-    strikes.forEach(({ steps, damage }) => steps[0].forEach(({ col, row }) => {
-        const key = `${col},${row}`;
-        hits.set(key, { col, row, damage: (hits.get(key)?.damage || 0) + damage });
+    const hits = [];
+    strikes.forEach(({ steps, damage }) => steps[0].forEach(cell => {
+        const ptr = cellPtr(cell);
+        if (!damageAt[ptr]) hits.push({ col: cell.col, row: cell.row, damage: 0 });
+        damageAt[ptr] += damage;
     }));
+    hits.forEach(hit => {
+        const ptr = cellPtr(hit);
+        hit.damage = damageAt[ptr];
+        damageAt[ptr] = 0;   // Mémoire rendue propre pour le calcul suivant
+    });
     const next = strikes.filter(s => s.steps.length > 1).map(s => ({ ...s, steps: s.steps.slice(1) }));
-    return { hits: [...hits.values()], next };
+    return { hits, next };
 }
 
 /**
@@ -212,15 +223,16 @@ export function resolveStrikes(strikes) {
  * @return {Array<{col: number, row: number, damage: number}>} Cases touchées, avec les dégâts du tour le plus fort
  */
 export function getAttackCells(attack, cols, rows) {
-    const cells = new Map();
+    const cells = [];
     let strikes = getAttackStrikes(attack, cols, rows);
     while (strikes.length) {
         const { hits, next } = resolveStrikes(strikes);
         hits.forEach(hit => {
-            const key = `${hit.col},${hit.row}`;
-            if (!cells.has(key) || cells.get(key).damage < hit.damage) cells.set(key, hit);
+            const known = cells.find(cell => cell.col === hit.col && cell.row === hit.row);
+            if (!known) cells.push(hit);
+            else if (known.damage < hit.damage) known.damage = hit.damage;
         });
         strikes = next;
     }
-    return [...cells.values()];
+    return cells;
 }

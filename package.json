@@ -2,7 +2,8 @@
   "name": "bpm-battle",
   "private": true,
   "scripts": {
-    "sounds": "node tools/sounds/generate.mjs"
+    "sounds": "node tools/sounds/generate.mjs",
+    "perf": "node tools/perf/compare.mjs"
   },
   "devDependencies": {
     "jsfxr": "^1.4.1"

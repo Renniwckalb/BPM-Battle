@@ -1,4 +1,4 @@
-import Tile from './tile.js';
+import Tile, { TILE_STATE } from './tile.js';
 import { SpecialRules } from '../gameplay/rules.js';
 import { parseCell } from '../data/tileTypes.js';
 import { VIEW, projectPoint } from '../render/projection.js';
@@ -30,13 +30,19 @@ export default class Grid {
         this.cols = Math.max(...layout.map(row => row.length));
         this.maxHeight = 1;
 
+        // États des cases (surbrillances, dégâts affichés) dans un seul bloc de mémoire, indexé par tile.ptr
+        const count = this.rows * this.cols;
+        const memory = new ArrayBuffer(count * 5);
+        this.damages = new Float32Array(memory, 0, count);
+        this.states = new Uint8Array(memory, count * 4, count);
+
         // Création du réseau de tuiles
         this.tiles = [];
         for (let r = 0; r < this.rows; r++) {
             let rowTiles = [];
             for (let c = 0; c < this.cols; c++) {
                 const cell = parseCell(layout[r][c]);
-                rowTiles.push(new Tile(c, r, cell.active, cell.type, cell.height));
+                rowTiles.push(new Tile(c, r, cell.active, cell.type, cell.height, this));
                 if (cell.active) this.maxHeight = Math.max(this.maxHeight, cell.height);
             }
             this.tiles.push(rowTiles);
@@ -110,10 +116,10 @@ export default class Grid {
     flashCell(col, row) {
         let tile = this.getTile(col, row);
         if (tile && tile.active) {
-            tile.isAttacked = true;
+            this.states[tile.ptr] |= TILE_STATE.ATTACKED;
             if (tile.flashTimer) clearTimeout(tile.flashTimer);
             tile.flashTimer = setTimeout(() => {
-                tile.isAttacked = false;
+                this.states[tile.ptr] &= ~TILE_STATE.ATTACKED;
                 tile.flashTimer = null;
             }, 300);
         }
@@ -161,26 +167,24 @@ export default class Grid {
      * @param {Player} player : Joueur souhaitant se déplacer
      */
     highlightValidMoves(player) {
-        const reachable = SpecialRules.getReachableCells(player);
-        this.markTiles("isReachable", t => reachable.has(`${t.col},${t.row}`));
-        this.markTiles("fallDamage", t => reachable.get(`${t.col},${t.row}`)?.damage || 0);
+        this.clearHighlights();
+        SpecialRules.getReachableCells(player).toArray().forEach(cell => this.mark(cell, TILE_STATE.REACHABLE, cell.damage));
     }
 
     /**
      * Marque toutes les cases actives comme cibles possibles d'une attaque.
      */
     highlightTargets() {
-        this.markTiles("isTargetable", t => t.active);
+        this.tiles.forEach(row => row.forEach(tile => this.mark(tile, TILE_STATE.TARGETABLE)));
     }
 
     /**
-     * Marque la zone visée (survol pendant une attaque) ; liste vide pour l'effacer.
-     * @param {Array<{col: number, row: number, damage: number}>} cells : Cases visées
+     * Marque la zone visée (survol pendant une attaque ou un déplacement) ; liste vide pour l'effacer.
+     * @param {Array<{col: number, row: number, damage?: number}>} cells : Cases visées (sans damage : dégâts de chute conservés)
      */
     aimAt(cells) {
-        const damages = new Map(cells.map(t => [`${t.col},${t.row}`, t.damage]));
-        this.markTiles("isAimed", t => t.active && damages.has(`${t.col},${t.row}`));
-        this.markTiles("aimDamage", t => damages.get(`${t.col},${t.row}`) || 0);
+        this.unmark(TILE_STATE.AIMED);
+        cells.forEach(cell => this.mark(cell, TILE_STATE.AIMED, cell.damage));
     }
 
     /**
@@ -188,23 +192,36 @@ export default class Grid {
      * @param {Array<{col: number, row: number}>} cells : Cases menacées
      */
     markThreats(cells) {
-        const keys = new Set(cells.map(t => `${t.col},${t.row}`));
-        this.markTiles("isThreatened", t => t.active && keys.has(`${t.col},${t.row}`));
+        this.unmark(TILE_STATE.THREATENED);
+        cells.forEach(cell => this.mark(cell, TILE_STATE.THREATENED));
     }
 
     /**
      * Réinitialise toutes les surbrillances (déplacement, cibles, visée).
      */
     clearHighlights() {
-        ["isReachable", "isTargetable", "isAimed"].forEach(flag => this.markTiles(flag, () => false));
+        this.unmark(TILE_STATE.REACHABLE | TILE_STATE.TARGETABLE | TILE_STATE.AIMED);
+        this.damages.fill(0);
     }
 
     /**
-     * Applique un indicateur à chaque case.
-     * @param {string} flag : Nom de l'indicateur (propriété de Tile)
-     * @param {function(Tile): (boolean|number)} test : Valeur de l'indicateur pour une case
+     * Ajoute un état à une case active.
+     * @param {{col: number, row: number}} cell : Case
+     * @param {number} state : État (TILE_STATE)
+     * @param {number} [damage] : Cœurs perdus sur cette case
      */
-    markTiles(flag, test) {
-        this.tiles.forEach(row => row.forEach(tile => { tile[flag] = test(tile); }));
+    mark({ col, row }, state, damage) {
+        const tile = this.getTile(col, row);
+        if (!tile?.active) return;
+        this.states[tile.ptr] |= state;
+        if (damage !== undefined) this.damages[tile.ptr] = damage;
+    }
+
+    /**
+     * Retire un ou plusieurs états de toutes les cases.
+     * @param {number} states : États à retirer (TILE_STATE, combinés avec |)
+     */
+    unmark(states) {
+        for (let ptr = 0; ptr < this.states.length; ptr++) this.states[ptr] &= ~states;
     }
 }

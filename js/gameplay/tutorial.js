@@ -39,7 +39,7 @@ export default class TutorialManager {
         const action = engine.actionActuelle;
         if (!step || this.state !== "play" || !action || action === "recharge") return null;
         if (action === "mouvement") return step.marks ? { grid: engine.gridPlayer1, cells: step.marks(engine) } : null;
-        return step.free ? null : { grid: engine.gridPlayer2, cells: [{ col: engine.p2.col, row: engine.p2.row }] };
+        return step.free || step.feint ? null : { grid: engine.gridPlayer2, cells: [{ col: engine.p2.col, row: engine.p2.row }] };
     }
 
     /**
@@ -144,6 +144,16 @@ export default class TutorialManager {
         if (ok) this.failing = false;
         else this.miss();
         return ok;
+    }
+
+    /**
+     * Mode BPM : vérifie une action choisie mais pas validée au BOOM. Une attaque sans case visée est ignorée
+     * (le joueur a juste été trop lent), sauf dans les étapes qui permettent la feinte.
+     * @param {Object} action : Action (voir Combat.buildUnconfirmedAction)
+     * @return {boolean} Vrai si elle est jouée
+     */
+    acceptUnconfirmed(action) {
+        return (!action.feint || !!this.step?.feint) && this.accept(action);
     }
 
     /** Case impossible ou mauvaise cible : affiche l'aide de l'étape (sans effet hors tutoriel) */

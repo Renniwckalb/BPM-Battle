@@ -14,6 +14,7 @@ import { LayoutPresets } from '../data/maps.js';
 import { LESSONS } from '../data/lessons.js';
 import { SpecialRules } from '../gameplay/rules.js';
 import { loadProfile } from './profile.js';
+import { countRecharge } from './rechargeHint.js';
 import { normalizeAttacks } from '../data/attacks.js';
 
 /**
@@ -31,6 +32,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function isValidAction(action) {
     if (!action) return false;
     if (action.type === "none" || action.type === "recharge") return true;
+    if (action.feint) return Combat.canFeint() && ["attaque_normale", "attaque_special", "attaque_ultime"].includes(action.type);
     if (action.type === "attaque_ultime" && !Array.isArray(action.ids)) return false;
     return ["mouvement", "attaque_normale", "attaque_special", "attaque_ultime"].includes(action.type)
         && Number.isInteger(action.col) && Number.isInteger(action.row);
@@ -398,6 +400,23 @@ export default class GameEngine {
     get isBpmPvp() { return this.gameMode === "pvp" && GameConfig.MODE_BPM; }
 
     /**
+     * Action choisie mais pas validée quand le BOOM arrive : la recharge part quand même, une attaque devient une
+     * feinte (voir Combat.buildUnconfirmedAction). Le choix est alors consommé.
+     * @return {Object|null} Action à jouer (null = rien)
+     */
+    takeUnconfirmedAction() {
+        const action = Combat.buildUnconfirmedAction(this.actionActuelle, this.myRole === "p2" ? this.p2 : this.p1);
+        if (!action) return null;
+        if (this.gameMode === "tutorial") {
+            if (!this.tutorial.acceptUnconfirmed(action)) return null;
+            this.currentP2Action = this.tutorial.getOpponentAction(action);
+        }
+        this.setAction(null);
+        UI.resetActionButtons();
+        return action;
+    }
+
+    /**
      * Joue le tour du mode BPM au 3e temps ("boom"), avec les actions choisies pendant la mesure
      */
     playBpmTurn() {
@@ -407,13 +426,13 @@ export default class GameEngine {
             // Action déjà envoyée, l'adversaire n'a pas répondu : le choix éventuel est gardé pour le tour d'après
             if (this.sync.hasCommitted) return;
             const key = this.myRole === "p1" ? "currentP1Action" : "currentP2Action";
-            const action = this[key] || none;
+            const action = this[key] || this.takeUnconfirmedAction() || none;
             this[key] = null;
             this.commitTurnAction(action);
             return;
         }
 
-        const p1Act = this.currentP1Action || none;
+        const p1Act = this.currentP1Action || this.takeUnconfirmedAction() || none;
         const p2Act = this.gameMode === "ai" ? Combat.generateAIPick(this.p1, this.p2) : this.currentP2Action || none;
         this.currentP1Action = null;
         this.currentP2Action = null;
@@ -442,6 +461,7 @@ export default class GameEngine {
         // Recharges
         if (p1Act.type === "recharge") Combat.executeAction(this.p1, p1Act);
         if (p2Act.type === "recharge") Combat.executeAction(this.p2, p2Act);
+        if ((this.myRole === "p2" ? p2Act : p1Act).type === "recharge") countRecharge();
         
         if (!isBpm) await wait(150);
         if (session !== this.turnSession) return;

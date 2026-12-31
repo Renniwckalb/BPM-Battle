@@ -17,6 +17,91 @@
     <link rel="stylesheet" href="css/screens.css">
     <link rel="stylesheet" href="css/game.css">
     <link rel="icon" href="data:,">
+    <!-- Préchargement : le navigateur demande tout d'un coup, au lieu de découvrir les modules import après import.
+         Un oubli ne casse rien, il ralentit seulement le démarrage. -->
+    <link rel="preload" href="assets/sprites.webp" as="image" type="image/webp">
+    <link rel="modulepreload" href="js/core/cellMap.js">
+    <link rel="modulepreload" href="js/core/config.js">
+    <link rel="modulepreload" href="js/core/effectSettings.js">
+    <link rel="modulepreload" href="js/core/engine.js">
+    <link rel="modulepreload" href="js/core/hearts.js">
+    <link rel="modulepreload" href="js/core/inputDevice.js">
+    <link rel="modulepreload" href="js/core/keybinds.js">
+    <link rel="modulepreload" href="js/core/profile.js">
+    <link rel="modulepreload" href="js/core/rechargeHint.js">
+    <link rel="modulepreload" href="js/core/tempo.js">
+    <link rel="modulepreload" href="js/core/tutorialProgress.js">
+    <link rel="modulepreload" href="js/data/attacks.js">
+    <link rel="modulepreload" href="js/data/lang/en.js">
+    <link rel="modulepreload" href="js/data/lang/fr.js">
+    <link rel="modulepreload" href="js/data/lang/zh.js">
+    <link rel="modulepreload" href="js/data/lessons.js">
+    <link rel="modulepreload" href="js/data/maps.js">
+    <link rel="modulepreload" href="js/data/presets.js">
+    <link rel="modulepreload" href="js/data/tileTypes.js">
+    <link rel="modulepreload" href="js/gameplay/combat.js">
+    <link rel="modulepreload" href="js/gameplay/rules.js">
+    <link rel="modulepreload" href="js/gameplay/tutorial.js">
+    <link rel="modulepreload" href="js/entities/grid.js">
+    <link rel="modulepreload" href="js/entities/player.js">
+    <link rel="modulepreload" href="js/entities/tile.js">
+    <link rel="modulepreload" href="js/systems/audio.js">
+    <link rel="modulepreload" href="js/systems/bpmClock.js">
+    <link rel="modulepreload" href="js/systems/connectionMonitor.js">
+    <link rel="modulepreload" href="js/systems/input.js">
+    <link rel="modulepreload" href="js/systems/network.js">
+    <link rel="modulepreload" href="js/systems/relay.js">
+    <link rel="modulepreload" href="js/systems/turnSync.js">
+    <link rel="modulepreload" href="js/render/background.js">
+    <link rel="modulepreload" href="js/render/camera.js">
+    <link rel="modulepreload" href="js/render/character/accessories.js">
+    <link rel="modulepreload" href="js/render/character/cheeks.js">
+    <link rel="modulepreload" href="js/render/character/faces.js">
+    <link rel="modulepreload" href="js/render/character/feet.js">
+    <link rel="modulepreload" href="js/render/character/index.js">
+    <link rel="modulepreload" href="js/render/character/shapes.js">
+    <link rel="modulepreload" href="js/render/character/sprites.js">
+    <link rel="modulepreload" href="js/render/color.js">
+    <link rel="modulepreload" href="js/render/easing.js">
+    <link rel="modulepreload" href="js/render/effects.js">
+    <link rel="modulepreload" href="js/render/hudSpace.js">
+    <link rel="modulepreload" href="js/render/island/ambiance.js">
+    <link rel="modulepreload" href="js/render/island/colors.js">
+    <link rel="modulepreload" href="js/render/island/geometry.js">
+    <link rel="modulepreload" href="js/render/island/index.js">
+    <link rel="modulepreload" href="js/render/island/tileDecor.js">
+    <link rel="modulepreload" href="js/render/island/tileFaces.js">
+    <link rel="modulepreload" href="js/render/island/tileSprites.js">
+    <link rel="modulepreload" href="js/render/island/tileState.js">
+    <link rel="modulepreload" href="js/render/layout.js">
+    <link rel="modulepreload" href="js/render/metronome.js">
+    <link rel="modulepreload" href="js/render/projection.js">
+    <link rel="modulepreload" href="js/render/queue.js">
+    <link rel="modulepreload" href="js/render/renderer.js">
+    <link rel="modulepreload" href="js/render/spriteAtlas.js">
+    <link rel="modulepreload" href="js/render/sprites.js">
+    <link rel="modulepreload" href="js/render/tutorialOverlay.js">
+    <link rel="modulepreload" href="js/ui/appearanceEditor.js">
+    <link rel="modulepreload" href="js/ui/attackTester.js">
+    <link rel="modulepreload" href="js/ui/dom.js">
+    <link rel="modulepreload" href="js/ui/effectsPanel.js">
+    <link rel="modulepreload" href="js/ui/fullscreen.js">
+    <link rel="modulepreload" href="js/ui/hud.js">
+    <link rel="modulepreload" href="js/ui/lang.js">
+    <link rel="modulepreload" href="js/ui/langMenu.js">
+    <link rel="modulepreload" href="js/ui/mapPicker.js">
+    <link rel="modulepreload" href="js/ui/menu.js">
+    <link rel="modulepreload" href="js/ui/multiplayerMenu.js">
+    <link rel="modulepreload" href="js/ui/optionsMenu.js">
+    <link rel="modulepreload" href="js/ui/personalization.js">
+    <link rel="modulepreload" href="js/ui/rulesSettings.js">
+    <link rel="modulepreload" href="js/ui/screens.js">
+    <link rel="modulepreload" href="js/ui/tabs.js">
+    <link rel="modulepreload" href="js/ui/toast.js">
+    <link rel="modulepreload" href="js/ui/tutorialBox.js">
+    <link rel="modulepreload" href="js/ui/tutorialMenu.js">
+    <link rel="modulepreload" href="js/ui/ui.js">
+    <link rel="modulepreload" href="js/ui/updater.js">
     <title>BPM Battle</title>
 </head>
 <body>
@@ -39,6 +124,9 @@
             </symbol>
             <symbol id="icon-zap" viewBox="0 0 24 24">
                 <path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>
+            </symbol>
+            <symbol id="icon-check" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5"/>
             </symbol>
             <symbol id="icon-footprints" viewBox="0 0 24 24">
                 <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/>
@@ -104,6 +192,10 @@
         <button type="button" class="btn-action" data-action="recharge">
             <svg class="icon action-icon action-icon-zap" aria-hidden="true"><use href="#icon-zap"></use></svg>
             <span class="action-label" data-i18n="action_charge">Recharge</span>
+            <!-- Une fois Recharge choisie, le bouton devient « Valider » (css/game.css) -->
+            <svg class="icon action-icon action-icon-check" aria-hidden="true"><use href="#icon-check"></use></svg>
+            <span class="action-label action-confirm" data-i18n="action_confirm">Valider</span>
+            <span id="recharge-hint" class="action-hint" role="status"></span>
         </button>
         <button type="button" class="btn-action" data-action="attaque_special">
             <svg class="icon action-icon action-icon-sparkles" aria-hidden="true"><use href="#icon-sparkles"></use></svg>
@@ -367,6 +459,14 @@
         <p id="tutorial-next" class="tutorial-next"></p>
     </div>
 
+    <!-- ÉCRAN DE MISE À JOUR (js/ui/updater.js) -->
+    <div id="update-screen" role="alert" hidden>
+        <b data-i18n="update_title">Nouvelle version !</b>
+        <span id="update-version"></span>
+        <div class="update-bar" aria-hidden="true"></div>
+        <span data-i18n="update_text">Installation de la mise à jour…</span>
+    </div>
+
     <!-- LIBRAIRIES ET SCRIPTS -->
     <script defer src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <script type="module" src="js/main.js"></script>
@@ -376,14 +476,6 @@
     <script>
         // Mise à jour de l'affichage HTML
         document.getElementById('version-text').innerText = GAME_VERSION;
-    
-        // Enregistrement du Service Worker
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                // updateViaCache 'none' : le service worker et version.js sont toujours relus sur le serveur
-                navigator.serviceWorker.register('./service-worker.js', { updateViaCache: 'none' })
-            });
-        }
     </script>
 </body>
 </html>
