@@ -15,9 +15,10 @@ export const LAYOUT = {
     SINK: 0.5,             // Roche cachée derrière la barre d'actions quand la hauteur manque (en cases, petits écrans)
     SMALL_WIDTH: 900,      // Largeur sous laquelle la barre d'actions couvre presque tout l'écran
     STACK_OVERLAP: 0.45,   // Chevauchement (en cases) entre la pointe rocheuse adverse et l'espace au-dessus de l'île du joueur
-    QUEUE_RATIO: 0.2,      // Largeur de la file BPM par colonne (en cases, voir render/queue.js : cellSize / 5)
+    QUEUE_RATIO: 0.2,      // Largeur de la file BPM par colonne (en cases)
     QUEUE_PAD: 0.35,       // Espace entre la file BPM et l'île (en cases)
-    QUEUE_COLUMN_MIN: 84,  // Hauteur minimale d'une file rangée dans la colonne des panneaux de vie (sinon : à gauche de l'île)
+    QUEUE_MIN_WIDTH: 36,   // Largeur minimale d'une file à gauche des îles empilées : étroite, pour garder de grandes îles sur téléphone
+    QUEUE_GAP: 12,         // Espace entre une file et son île
     MIN_CELL: 12,
     MAX_CELL: 170,
     MY_SCALE: 1,           // Échelle de l'île du joueur
@@ -44,12 +45,11 @@ export function queueUnits(cols, queueSize) {
  * @param {{left: number, right: number, up: number, down: number}} p.mine : Encombrement de l'île du joueur (Grid.getExtentUnits)
  * @param {{left: number, right: number, up: number, down: number}} p.opponent : Encombrement de l'île adverse
  * @param {number} p.cols : Nombre de colonnes max des deux îles (pour la file BPM)
- * @param {{top: number, bottom: number, right: number, column: {x: number, top: number, bottom: number}|null}} p.hud : Espace
- *        pris par le HUD (top = première ligne libre, bottom = dernière ligne libre, right = largeur réservée à droite
- *        aux panneaux de vie, column = place libre entre ces deux panneaux)
+ * @param {{top: number, bottom: number, right: number}} p.hud : Espace pris par le HUD (top = première ligne libre,
+ *        bottom = dernière ligne libre, right = largeur réservée à droite aux panneaux de vie)
  * @param {{bpm: boolean, queueSize: number}} p.options : Mode BPM (métronome) et taille de la file d'attente
- * @return {{mode: string, metronomeScale: number, mine: Object, opponent: Object}} Pour chaque île : { x, y, cellSize, queueSpot }
- *         (queueSpot = place de la file dans la colonne des panneaux de vie, null = à gauche de l'île)
+ * @return {{mode: string, metronomeScale: number, mine: Object, opponent: Object}} Pour chaque île : { x, y, cellSize, queueBox }
+ *         (queueBox = largeur et hauteur maximales de la file, toujours à gauche de l'île)
  */
 export function computeLayout({ width: W, height: H, mine: em, opponent: eo, cols, hud, options }) {
     const build = W > H ? sideLayout : stackLayout;
@@ -61,33 +61,27 @@ export function computeLayout({ width: W, height: H, mine: em, opponent: eo, col
  */
 function stackLayout(W, H, em, eo, cols, hud, { bpm, queueSize }) {
     const { MY_SCALE, OPP_SCALE, MARGIN } = LAYOUT;
-    // File BPM : entre les deux panneaux de vie si la place suffit, les îles gardent alors toute la largeur
-    const spotHeight = hud.column ? (hud.column.bottom - hud.column.top) / 2 - LAYOUT.SPACING : 0;
-    const inColumn = queueSize > 0 && spotHeight >= Math.min(LAYOUT.QUEUE_COLUMN_MIN, queueSize * 44);
-    const q = inColumn ? 0 : queueUnits(cols, queueSize);
     const overlap = LAYOUT.STACK_OVERLAP;
     const sink = W < LAYOUT.SMALL_WIDTH ? LAYOUT.SINK : 0;
     const availW = W - MARGIN * 2 - hud.right;
     const availH = hud.bottom - hud.top;
+    const queueMin = queueSize > 0 ? LAYOUT.QUEUE_MIN_WIDTH + LAYOUT.QUEUE_GAP : 0;
 
-    const widthUnits = Math.max((em.left + em.right) * MY_SCALE, (eo.left + eo.right) * OPP_SCALE) + q;
+    const widthUnits = Math.max((em.left + em.right) * MY_SCALE, (eo.left + eo.right) * OPP_SCALE);
     const heightUnits = (em.up + em.down) * MY_SCALE + (eo.up + eo.down) * OPP_SCALE - overlap;
-    const base = clampCell(Math.min(availW / widthUnits, availH / (heightUnits - sink)));
+    const base = clampCell(Math.min((availW - queueMin) / widthUnits, availH / (heightUnits - sink)));
+
+    // La file s'élargit avec les cases, dans la place que les îles laissent libre
+    const queueWidth = Math.max(LAYOUT.QUEUE_MIN_WIDTH, Math.min(cols * LAYOUT.QUEUE_RATIO * base, availW - widthUnits * base - LAYOUT.QUEUE_GAP));
+    const queueSpace = queueSize > 0 ? queueWidth + LAYOUT.QUEUE_GAP : 0;
 
     /** Centre l'île, sans passer sous les panneaux de vie à droite ni sur la file à gauche */
     const placeX = (e, cs) => {
         const islandW = (e.left + e.right) * cs;
         const maxLeft = W - MARGIN - hud.right - islandW;
-        const left = Math.max(MARGIN + q * cs, Math.min((W - islandW) / 2, maxLeft));
+        const left = Math.max(MARGIN + queueSpace, Math.min((W - islandW) / 2, maxLeft));
         return Math.round(left + e.left * cs);
     };
-    /** Place d'une file dans la colonne : l'adversaire sous son panneau, le joueur au-dessus du sien */
-    const spot = alignBottom => inColumn ? {
-        x: hud.column.x,
-        y: alignBottom ? hud.column.bottom : hud.column.top,
-        height: spotHeight,
-        alignBottom
-    } : null;
 
     return {
         base,
@@ -100,11 +94,14 @@ function stackLayout(W, H, em, eo, cols, hud, { bpm, queueSize }) {
             const idealY = hud.top + eo.up * csO;
             const maxY = myY - em.up * csM - eo.down * csO + overlap * Math.min(csM, csO);
             const oppY = Math.round(Math.min(Math.max(idealY, (idealY + maxY) / 2), maxY));
+            // Files de même taille, chacune en haut de son île : sans toucher l'autre file ni la barre d'actions
+            const queueHeight = Math.min(hud.bottom - myY, (myY - em.up * csM) - (oppY - eo.up * csO) - LAYOUT.QUEUE_GAP);
+            const queueBox = { width: queueWidth, height: queueHeight };
             return {
                 mode: "stack",
                 metronomeScale: Math.max(0.6, Math.min(csO * LAYOUT.METRONOME_ROCK / METRONOME_THICKNESS, 1.3)),
-                mine: { cellSize: csM, x: placeX(em, csM), y: myY, queueSpot: spot(true) },
-                opponent: { cellSize: csO, x: placeX(eo, csO), y: oppY, queueSpot: spot(false) }
+                mine: { cellSize: csM, x: placeX(em, csM), y: myY, queueBox },
+                opponent: { cellSize: csO, x: placeX(eo, csO), y: oppY, queueBox }
             };
         }
     };
@@ -138,11 +135,18 @@ function sideLayout(W, H, em, eo, cols, hud, { bpm, queueSize }) {
             const x0 = MARGIN + extra;
             // Chaque île centrée verticalement dans l'espace disponible
             const centerY = (e, cs) => Math.round(hud.top + Math.max(0, availH - (e.up + e.down) * cs) / 2 + e.up * cs);
+            const mineY = centerY(em, csM), oppY = centerY(eo, csO);
+            // Files de même taille, sans toucher l'île ni la barre d'actions
+            const cs = Math.min(csM, csO);
+            const queueBox = {
+                width: Math.min(cols * LAYOUT.QUEUE_RATIO * cs, q * cs - LAYOUT.QUEUE_GAP),
+                height: hud.bottom - Math.max(mineY, oppY)
+            };
             return {
                 mode: "side",
                 metronomeScale,
-                mine: { cellSize: csM, x: Math.round(x0 + (q + em.left) * csM), y: centerY(em, csM), queueSpot: null },
-                opponent: { cellSize: csO, x: Math.round(x0 + wM + gapH + extra + (q + eo.left) * csO), y: centerY(eo, csO), queueSpot: null }
+                mine: { cellSize: csM, x: Math.round(x0 + (q + em.left) * csM), y: mineY, queueBox },
+                opponent: { cellSize: csO, x: Math.round(x0 + wM + gapH + extra + (q + eo.left) * csO), y: oppY, queueBox }
             };
         }
     };

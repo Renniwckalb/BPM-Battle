@@ -133,7 +133,7 @@ export default class Renderer {
         if (this.layoutMode === "side") {
             // Entre l'île du joueur et la file d'attente (à gauche) de l'île adverse
             const q = GameConfig.BPM_QUEUE_SIZE;
-            const oppLeft = q > 0 ? getQueuePosition(opponent, getQueueDimensions(opponent, this.height, q), "left", q).x : bo.left;
+            const oppLeft = q > 0 ? getQueuePosition(opponent, getQueueDimensions(opponent, q)).x : bo.left;
             return { x: (bm.right + oppLeft) / 2, y: ((bm.groundTop + bm.ground) + (bo.groundTop + bo.ground)) / 4 };
         }
         return { x: (bo.left + bo.right) / 2, y: bo.ground + opponent.cellSize * 0.06 + METRONOME_THICKNESS * this.metronomeScale / 2 };
@@ -197,14 +197,9 @@ export default class Renderer {
         }
         const common = {
             queueSize: GameConfig.BPM_QUEUE_SIZE,
-            side: "left",
             slideAnim: engine.queueSlideAnim,
-            showMiniGrid: GameConfig.BPM_QUEUE_DETAILED,
-            viewHeight: this.height
+            showMiniGrid: GameConfig.BPM_QUEUE_DETAILED
         };
-        // File rangée dans la colonne des panneaux de vie : fixe à l'écran comme eux, la caméra ne la déplace pas
-        ctx.save();
-        if (engine.gridPlayer1.queueSpot) ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         // Attaques à venir sur chaque île : celles de l'adversaire
         drawQueue(ctx, engine.gridPlayer1, engine.p2ActionQueue, {
             ...common, playerColor: engine.p2.color, direction: engine.myRole === "p2" ? "up" : "down"
@@ -212,6 +207,5 @@ export default class Renderer {
         drawQueue(ctx, engine.gridPlayer2, engine.p1ActionQueue, {
             ...common, playerColor: engine.p1.color, direction: engine.myRole === "p2" ? "down" : "up"
         });
-        ctx.restore();
     }
 }

@@ -63,6 +63,8 @@ async function measureInPage() {
         flush();
         return (performance.now() - start) / count;
     };
+    // Une image recouverte par la suivante peut ne jamais être dessinée : on attend la fin de chacune
+    const drawFrame = () => { renderer.gameLoop(); flush(); };
     engine.audio.init();
     document.getElementById("main-menu").hidden = true;
     engine.startGame("ai", "p1");
@@ -73,8 +75,8 @@ async function measureInPage() {
     engine.clock.stop();
     engine.p1ActionQueue.fill({ type: "attaque_ultime", ids: ["col", "row"], col: 1, row: 1 });
     engine.setAction("attaque_ultime");
-    time(20, renderer.gameLoop);
-    results["image en combat (ms)"] = time(120, renderer.gameLoop);
+    time(5, drawFrame);
+    results["image en combat (ms)"] = time(30, drawFrame);
     results["choix d'action (µs)"] = time(2000, () => { engine.setAction("mouvement"); engine.setAction("attaque_ultime"); }) * 1000;
     return results;
 }

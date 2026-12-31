@@ -24,9 +24,8 @@ export function getCameraFocus(engine) {
             return { left: c.x - r, right: c.x + r, top: c.y - r, bottom: c.y + r };
         }
         case "oppQueue": {
-            if (g2.queueSpot) return null;   // File fixe à l'écran : la vue d'ensemble la montre déjà
             const b = g2.getBounds(), size = GameConfig.BPM_QUEUE_SIZE;
-            const queue = getQueuePosition(g2, getQueueDimensions(g2, renderer.height, size), "left", size);
+            const queue = getQueuePosition(g2, getQueueDimensions(g2, size));
             return { left: Math.min(b.left, queue.x), right: b.right, top: b.groundTop - g2.cellSize * 0.6, bottom: b.ground + g2.cellSize * 0.25 };
         }
         default: return null;
@@ -47,10 +46,7 @@ export function drawHighlight(ctx, engine) {
     if (frame === "oppAvatar") drawRing(ctx, avatarRect(g2, p2, 0.42));
     if (frame === "myQueue" || frame === "oppQueue") {
         const grid = frame === "myQueue" ? g1 : g2;
-        ctx.save();
-        if (grid.queueSpot) ctx.setTransform(renderer.dpr, 0, 0, renderer.dpr, 0, 0);
-        drawQueueHighlight(ctx, grid, { queueSize: GameConfig.BPM_QUEUE_SIZE, viewHeight: renderer.height });
-        ctx.restore();
+        drawQueueHighlight(ctx, grid, { queueSize: GameConfig.BPM_QUEUE_SIZE });
     }
 
     const marks = tutorial.marks;

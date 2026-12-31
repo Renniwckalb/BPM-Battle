@@ -35,7 +35,7 @@ export default class SkyBackground {
         this.height = h;
         this.canvas.width = Math.round(w * dpr);
         this.canvas.height = Math.round(h * dpr);
-        const bg = this.canvas.getContext("2d");
+        const bg = this.canvas.getContext("2d", { alpha: false });   // Opaque : recopié sans mélange à chaque image
         bg.setTransform(dpr, 0, 0, dpr, 0, 0);
         const rand = seededRandom(42);
 
