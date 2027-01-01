@@ -21,6 +21,11 @@
     --butter: #EAE178;
     --mist: #DCE0D2;
     --mist-dark: #9DA89A;
+    /* Parade : bleu ardoise, aussi doux que le reste */
+    --guard-light: #DCE7EE;
+    --guard: #8DAFCE;
+    --guard-dark: #5A80AB;
+    --guard-deep: #40608A;
     --danger: #B46C78;
     --accent: #A4C263;
     --outline: #6B4B5B;
@@ -102,6 +107,8 @@ body {
 }
 
 canvas { display: block; }
+/* Viser au doigt : le navigateur ne doit ni défiler ni ouvrir de menu pendant un appui long */
+#gameCanvas { touch-action: none; -webkit-touch-callout: none; }
 
 button, input { font-family: inherit; }
 

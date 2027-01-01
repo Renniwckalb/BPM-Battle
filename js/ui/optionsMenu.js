@@ -14,11 +14,13 @@ import { getBindableActions, getKey, onKeysChange, readKey, resetKeys, setKey } 
 const KEY_SYMBOLS = { arrowup: "↑", arrowdown: "↓", arrowleft: "←", arrowright: "→" };
 
 /**
- * Nom affiché d'une touche
- * @param {string} key : Touche
- * @return {string} Ex : "A", "↑", "Espace"
+ * Nom affiché d'une touche ou d'une combinaison
+ * @param {string} key : Touche (voir readKey)
+ * @return {string} Ex : "A", "↑", "Espace", "Maj + A"
  */
 export function formatKey(key) {
+    const combo = key.match(/^(ctrl|alt|shift)\+(.+)$/);
+    if (combo) return `${combo[1] === "shift" ? getText("key_shift") : combo[1] === "ctrl" ? "Ctrl" : "Alt"} + ${formatKey(combo[2])}`;
     return key === " " ? getText("key_space") : KEY_SYMBOLS[key] || key.toUpperCase();
 }
 
@@ -33,12 +35,13 @@ export function setupOptionsMenu({ onClose }) {
 
     // Une ligne par action, avec le nom et l'icône de son bouton de combat
     const rows = getBindableActions().map(action => {
-        const source = DOM.boutons.find(btn => btn.dataset.action === action);
+        // La parade n'a pas son propre bouton : c'est la pastille du bouton Déplacement
+        const source = action === "parade" ? DOM.parryBadge : DOM.boutons.find(btn => btn.dataset.action === action);
         const row = document.createElement("div");
         row.className = "key-row";
         const label = document.createElement("span");
         label.className = "key-label";
-        label.dataset.i18n = source.querySelector(".action-label").dataset.i18n;
+        label.dataset.i18n = action === "parade" ? "action_parry" : source.querySelector(".action-label").dataset.i18n;
         const button = document.createElement("button");
         button.type = "button";
         button.className = "key-button";
@@ -65,16 +68,16 @@ export function setupOptionsMenu({ onClose }) {
             button.innerText = waiting ? getText("key_press") : key;
             button.classList.toggle("listening", waiting);
             button.setAttribute("aria-label", `${label.innerText} : ${button.innerText}`);
-            hint.innerText = key;
+            hint.innerText = key.replace(`${getText("key_shift")} + `, "⇧").replaceAll(" + ", "+");
             source.setAttribute("aria-keyshortcuts", key);
         });
     }
 
     // Capture : la touche choisie ne doit rien déclencher d'autre
     window.addEventListener("keydown", event => {
-        if (!listening || event.ctrlKey || event.altKey || event.metaKey) return;
+        if (!listening || event.metaKey) return;
         const key = readKey(event);
-        if (!key && event.key !== "Escape") return;   // Touche réservée : on continue d'attendre
+        if (!key && event.key !== "Escape") return;   // Touche réservée, ou Ctrl, Alt, Maj seules : on attend la suite
         event.preventDefault();
         event.stopPropagation();
         const action = listening;

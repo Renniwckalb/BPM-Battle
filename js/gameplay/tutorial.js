@@ -38,7 +38,7 @@ export default class TutorialManager {
         const { step, engine } = this;
         const action = engine.actionActuelle;
         if (!step || this.state !== "play" || !action || action === "recharge") return null;
-        if (action === "mouvement") return step.marks ? { grid: engine.gridPlayer1, cells: step.marks(engine) } : null;
+        if (action === "mouvement" || action === "parade") return step.marks ? { grid: engine.gridPlayer1, cells: step.marks(engine) } : null;
         return step.free || step.feint ? null : { grid: engine.gridPlayer2, cells: [{ col: engine.p2.col, row: engine.p2.row }] };
     }
 

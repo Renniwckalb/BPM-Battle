@@ -21,6 +21,7 @@ const FILES_TO_CACHE = [
     './assets/sounds/boom.wav',
     './assets/sounds/charge.wav',
     './assets/sounds/death.wav',
+    './assets/sounds/parry.wav',
     './assets/sounds/draw.wav',
     './assets/sounds/hurt.wav',
     './assets/sounds/lose.wav',
@@ -47,6 +48,7 @@ const FILES_TO_CACHE = [
     './js/core/keybinds.js',
     './js/core/profile.js',
     './js/core/rechargeHint.js',
+    './js/core/parryHint.js',
     './js/core/tempo.js',
     './js/core/tutorialProgress.js',
 
@@ -61,7 +63,9 @@ const FILES_TO_CACHE = [
     './js/data/tileTypes.js',
 
     // Logique de jeu
+    './js/gameplay/accuracy.js',
     './js/gameplay/combat.js',
+    './js/gameplay/parry.js',
     './js/gameplay/rules.js',
     './js/gameplay/tutorial.js',
 
@@ -92,6 +96,7 @@ const FILES_TO_CACHE = [
     './js/render/color.js',
     './js/render/easing.js',
     './js/render/effects.js',
+    './js/render/guard.js',
     './js/render/hudSpace.js',
     './js/render/island/ambiance.js',
     './js/render/island/colors.js',
@@ -125,6 +130,7 @@ const FILES_TO_CACHE = [
     './js/ui/optionsMenu.js',
     './js/ui/personalization.js',
     './js/ui/rulesSettings.js',
+    './js/ui/rulesSummary.js',
     './js/ui/screens.js',
     './js/ui/tabs.js',
     './js/ui/toast.js',

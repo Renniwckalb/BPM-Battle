@@ -3,6 +3,7 @@
 
 import { getActionCost } from '../gameplay/combat.js';
 import { GameConfig } from '../core/config.js';
+import { isTouch } from '../core/inputDevice.js';
 import { getHintOpacity } from '../core/rechargeHint.js';
 import { getText } from './lang.js';
 import { formatHearts } from '../core/hearts.js';
@@ -15,6 +16,8 @@ const EMPTY_STATE = {
     p2Energy: -1,
     p1Hp: -1,
     p2Hp: -1,
+    p1Parries: -1,
+    p2Parries: -1,
     p1Color: null,
     p2Color: null,
     isResolving: null,
@@ -43,6 +46,19 @@ function updatePlayerHearts(playerId, hp) {
     });
     panel.extra.textContent = "+" + formatHearts(Math.max(0, hp - 3));
     panel.extra.hidden = hp <= 3;
+}
+
+/**
+ * Met à jour les parades d'un joueur : un bouclier chacune, vide une fois utilisée (comme les cœurs)
+ * @param {string} playerId : Identifiant du joueur ("p1" ou "p2")
+ * @param {number} left : Parades restantes
+ */
+function updateParries(playerId, left) {
+    const { parries, parryIcons } = STATS[playerId];
+    parries.hidden = GameConfig.PARRIES === 0;
+    parries.setAttribute("aria-label", `${getText("parry_left")} : ${left}`);
+    parryIcons.innerHTML = Array.from({ length: GameConfig.PARRIES }, (_, i) =>
+        `<svg class="icon icon-shield${i >= left ? " used" : ""}" aria-hidden="true"><use href="#icon-shield"></use></svg>`).join("");
 }
 
 /**
@@ -99,15 +115,29 @@ export function updateHUD(myRole, p1, p2, isResolving, allowed = null) {
     }
 
     // Mise à jour des cœurs
-    if (lastState.p1Hp !== p1.hp) {
+    const now = Date.now();
+    if (lastState.p1Hp !== p1.hp && now >= p1.hpHoldUntil) {
         if (p1.hp < lastState.p1Hp) replayAnimation(STATS.p1.root, "hit");
         updatePlayerHearts("p1", p1.hp);
         lastState.p1Hp = p1.hp;
     }
-    if (lastState.p2Hp !== p2.hp) {
+    if (lastState.p2Hp !== p2.hp && now >= p2.hpHoldUntil) {
         if (p2.hp < lastState.p2Hp) replayAnimation(STATS.p2.root, "hit");
         updatePlayerHearts("p2", p2.hp);
         lastState.p2Hp = p2.hp;
+    }
+
+    // Parades restantes, et pastille du bouton Déplacement
+    for (const [id, player] of [["p1", p1], ["p2", p2]]) {
+        const key = `${id}Parries`;
+        if (lastState[key] === player.parries) continue;
+        if (player.parries < lastState[key]) replayAnimation(STATS[id].parries, "spent");
+        updateParries(id, player.parries);
+        lastState[key] = player.parries;
+        if (id === myRole) {
+            DOM.parryBadge.hidden = GameConfig.PARRIES === 0;
+            DOM.parryBadge.classList.toggle("empty", player.parries === 0);
+        }
     }
 
     // Mise à jour des boutons
@@ -122,7 +152,7 @@ export function updateHUD(myRole, p1, p2, isResolving, allowed = null) {
         if (lastState.isResolving !== false || energyChanged || lastState.allowed !== allowed) {
             DOM.boutons.forEach(b => {
                 const { action } = b.dataset;
-                b.classList.toggle("disabled", myEnergy < getActionCost(action) || !!allowed && !allowed.has(action));
+                b.classList.toggle("disabled", myEnergy < getActionCost(action) || !!allowed && !allowed.has(action) && !(action === "mouvement" && allowed.has("parade")));
             });
             lastState.allowed = allowed;
             lastState.isResolving = false;
@@ -142,12 +172,19 @@ function lockAllActions() {
  * La bulle du bouton Recharge dit quoi faire ensuite : appuyer encore, ou attendre le BOOM en mode BPM (elle part même sans valider).
  * Elle s'efface un peu à chaque recharge, puis disparaît pour de bon (js/core/rechargeHint.js).
  * @param {string|null} action : Action sélectionnée (null = aucune)
+ * @param {Object} [options]
+ * @param {boolean} [options.mustMove] : Parade impossible sur place (case haute usée)
+ * @param {boolean} [options.swipeTip] : Déplacement choisi : rappelle, au doigt, qu'on peut le glisser pour parer
  */
-export function setActionMode(action) {
+export function setActionMode(action, { mustMove = false, swipeTip = false } = {}) {
     if (action === "recharge") {
         DOM.rechargeHint.textContent = getText(GameConfig.MODE_BPM ? "hint_recharge_bpm" : "hint_recharge");
         DOM.rechargeHint.style.opacity = getHintOpacity();
     }
+    if (action === "parade") DOM.parryHint.textContent = getText(mustMove ? "hint_parry_move" : "hint_parry");
+    swipeTip = swipeTip && isTouch();
+    if (swipeTip) DOM.parryHint.textContent = getText("hint_parry_swipe");
+    document.body.toggleAttribute("data-parry-tip", swipeTip);
     if (action) document.body.dataset.action = action;
     else delete document.body.dataset.action;
 }

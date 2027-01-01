@@ -240,6 +240,11 @@
     font-size: clamp(14px, 3.6vw, 16px);
 }
 .btn-chip.full { flex-basis: 100%; }
+/* Petit téléphone : les trois préréglages tiennent sur une ligne */
+@media (max-width: 430px) {
+    #rules-container .chip-row { gap: 8px 6px; }
+    #rules-container .btn-chip { padding-inline: 6px; white-space: nowrap; }
+}
 
 .chip-row {
     display: flex;
@@ -348,9 +353,70 @@
 
 #bpm-advanced-settings { width: 100%; }
 
+/* Section Relief, repliée au départ */
+.relief-rules { width: 100%; border-top: 2px dotted var(--tan); }
+.relief-rules summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 8px 11px 4px;
+    font-size: clamp(15px, 4vw, 17px);
+    font-weight: 700;
+    color: var(--text);
+    cursor: pointer;
+    list-style: none;
+}
+.relief-rules summary::-webkit-details-marker { display: none; }
+.relief-rules summary::after {
+    content: "";
+    width: 10px;
+    height: 10px;
+    margin-right: 14px;
+    border: solid var(--plum);
+    border-width: 0 3px 3px 0;
+    transform: translateY(-3px) rotate(45deg);
+    transition: transform 0.15s;
+}
+.relief-rules[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.relief-rules[open] { margin-bottom: 4px; padding: 0 8px 4px; background: rgba(220, 185, 138, 0.22); border-radius: 10px; }
+
+/* Décompte avant une partie en ligne */
+.countdown {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    text-align: center;
+    color: var(--cream-light);
+    background: rgba(20, 27, 58, 0.88);
+}
+.countdown p { margin: 0 16px; font-size: clamp(22px, 6vw, 32px); font-weight: 600; }
+.countdown b { font-size: clamp(90px, 30vw, 150px); line-height: 1; color: #EAE178; text-shadow: 0 6px 0 var(--plum-dark); }
+.countdown b.pop { animation: countdown-pop 0.35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes countdown-pop { from { transform: scale(1.6); opacity: 0.3; } }
+
+/* Règles de l'hôte, lues par l'invité */
+.host-rules { width: 100%; max-height: 50vh; margin: 0; overflow-y: auto; }
+.host-rules .setting-group { padding: 6px 4px; }
+.host-rules dd { margin: 0; white-space: nowrap; }
+
+/* Règles de hauteur : tableau des chances (une ligne par différence de niveau) */
+#height-settings { width: 100%; }
+.odds-table { padding: 8px 4px; border-top: 2px dotted var(--tan); font-weight: 600; color: var(--text); }
+.odds-head, .odds-row { display: grid; grid-template-columns: 1.2fr 1fr 1fr; align-items: center; gap: 8px; text-align: center; }
+.odds-head { font-size: clamp(12px, 3.3vw, 15px); color: var(--text-muted); }
+.odds-row { margin-top: 6px; font-size: clamp(14px, 3.8vw, 16px); }
+.odds-row > span { text-align: left; }
+.odds-row .input-code { width: 100%; min-width: 0; padding: 7px 4px; font-size: 17px; letter-spacing: 0; }
+
 /* Choix de la carte (js/ui/mapPicker.js) */
 .map-title { margin: 14px 0 6px; font-size: clamp(15px, 4vw, 17px); font-weight: 600; text-align: center; color: var(--text); }
-.map-options { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; padding: 2px; }
+.map-options { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; padding: 2px; }
 .map-option {
     display: flex;
     flex-direction: column;
@@ -609,3 +675,6 @@ body[data-input="touch"] [data-tabs="options"] { display: none; }   /* Pas de to
     #end-screen .end-buttons { flex-direction: row; width: min(100%, 640px); padding: 14px; }
     .lesson-end { max-width: min(90vw, 600px); margin-bottom: 10px; padding: 8px 16px; font-size: 15px; }
 }
+
+/* Pile détaillée : pourquoi les parades passent à 0 */
+.parries-note { margin: -2px 0 4px; font-size: 13px; line-height: 1.25; text-align: left; opacity: 0.85; }

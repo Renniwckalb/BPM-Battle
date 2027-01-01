@@ -4,7 +4,7 @@
 //   tut_<leçon>_title / _desc (menu), tut_<leçon>_end (bilan), et par étape tut_<leçon>_<étape>
 //   (+ _aim : texte une fois l'action choisie, _fail : texte après une erreur ; facultatifs).
 //
-// Leçon : { id, rules (préréglage), map, specials?, practice: { rules, map }, steps }
+// Leçon : { id, rules (préréglage), map, specials?, parries? (parades disponibles, 0 par défaut), practice: { rules, map }, steps }
 // Étape :
 //   id       : identifiant (voir les textes)
 //   info     : simple message, un appui passe à la suite
@@ -27,6 +27,8 @@ const ALL_ATTACKS = ["attaque_normale", "attaque_special", "attaque_special2", "
 
 /** Case d'un joueur */
 const cellOf = player => ({ col: player.col, row: player.row });
+/** Ultime (colonne + ligne) qui vise la case d'un joueur */
+const ultimateOn = player => ({ type: "attaque_ultime", ids: ["col", "row"], ...cellOf(player) });
 const isCell = (a, col, row) => a.col === col && a.row === row;
 const canReach = (engine, col, row) => SpecialRules.canMove(engine.p1, col, row);
 const isSafeMove = (engine, { col, row }) => {
@@ -57,7 +59,7 @@ const finalFight = {
     done: ({ p2 }) => p2.hp <= 0
 };
 
-const relief = { ...GamePresets.classique, LIMITED_MOVE_RANGE: true, FALL_DAMAGE: true };
+const relief = { ...GamePresets.classique, LIMITED_MOVE_RANGE: true, FALL_DAMAGE: true, HEIGHT_ACCURACY: true };
 
 export const LESSONS = [
     // Se déplacer, recharger, attaquer, esquiver
@@ -116,6 +118,40 @@ export const LESSONS = [
         ]
     },
 
+    // Parade : sur place, en se déplaçant, et sa limite
+    {
+        id: "parry",
+        rules: GamePresets.classique,
+        map: "classicLayout",
+        parries: 3,
+        practice: { rules: { ...GamePresets.classique, PARRIES: 3 }, map: "classicLayout" },
+        steps: [
+            {
+                id: "block", actions: ["parade"],
+                setup: e => e.gridPlayer1.markThreats([cellOf(e.p1)]),
+                accept: (e, a) => a.type === "parade" && a.col === undefined,
+                marks: e => [cellOf(e.p1)],
+                opponent: e => ({ type: "attaque_normale", ...cellOf(e.p1) })
+            },
+            { id: "cost", info: true, hud: "parries" },
+            {
+                id: "move", actions: ["parade"],
+                setup: e => e.p1.placeAt(1, 1),
+                accept: (e, a) => a.type === "parade" && isCell(a, 2, 1),
+                marks: () => [{ col: 2, row: 1 }],
+                // Il a deviné la case d'arrivée
+                opponent: () => ({ type: "attaque_normale", col: 2, row: 1 })
+            },
+            {
+                id: "ultimate", actions: ["mouvement"],
+                setup: e => e.gridPlayer1.markThreats(getAttackCells(ultimateOn(e.p1), e.gridPlayer1.cols, e.gridPlayer1.rows)),
+                accept: (e, a) => a.col !== e.p1.col && a.row !== e.p1.row,
+                marks: e => SpecialRules.getReachableCells(e.p1).toArray().filter(c => c.col !== e.p1.col && c.row !== e.p1.row),
+                opponent: e => ultimateOn(e.p1)
+            }
+        ]
+    },
+
     // Déplacements sur plusieurs niveaux
     {
         id: "relief",
@@ -155,7 +191,8 @@ export const LESSONS = [
                 marks: e => SpecialRules.getReachableCells(e.p1).toArray().filter(cell => cell.damage === 0),
                 done: e => SpecialRules.getLevel(e.p1, e.p1.col, e.p1.row) === 1
             },
-            { id: "attack", actions: ["attaque_normale"], setup: e => { e.p1.energy = Math.max(1, e.p1.energy); e.p2.placeAt(0, 0); } }
+            // Adversaire 2 niveaux plus haut : l'attaque peut faire la moitié des dégâts
+            { id: "attack", actions: ["attaque_normale"], setup: e => { e.p1.energy = Math.max(1, e.p1.energy); e.p2.placeAt(0, 0); e.p2.still = 0; } }
         ]
     },
 

@@ -29,6 +29,7 @@
     <link rel="modulepreload" href="js/core/keybinds.js">
     <link rel="modulepreload" href="js/core/profile.js">
     <link rel="modulepreload" href="js/core/rechargeHint.js">
+    <link rel="modulepreload" href="js/core/parryHint.js">
     <link rel="modulepreload" href="js/core/tempo.js">
     <link rel="modulepreload" href="js/core/tutorialProgress.js">
     <link rel="modulepreload" href="js/data/attacks.js">
@@ -39,7 +40,9 @@
     <link rel="modulepreload" href="js/data/maps.js">
     <link rel="modulepreload" href="js/data/presets.js">
     <link rel="modulepreload" href="js/data/tileTypes.js">
+    <link rel="modulepreload" href="js/gameplay/accuracy.js">
     <link rel="modulepreload" href="js/gameplay/combat.js">
+    <link rel="modulepreload" href="js/gameplay/parry.js">
     <link rel="modulepreload" href="js/gameplay/rules.js">
     <link rel="modulepreload" href="js/gameplay/tutorial.js">
     <link rel="modulepreload" href="js/entities/grid.js">
@@ -64,6 +67,7 @@
     <link rel="modulepreload" href="js/render/color.js">
     <link rel="modulepreload" href="js/render/easing.js">
     <link rel="modulepreload" href="js/render/effects.js">
+    <link rel="modulepreload" href="js/render/guard.js">
     <link rel="modulepreload" href="js/render/hudSpace.js">
     <link rel="modulepreload" href="js/render/island/ambiance.js">
     <link rel="modulepreload" href="js/render/island/colors.js">
@@ -95,6 +99,7 @@
     <link rel="modulepreload" href="js/ui/optionsMenu.js">
     <link rel="modulepreload" href="js/ui/personalization.js">
     <link rel="modulepreload" href="js/ui/rulesSettings.js">
+    <link rel="modulepreload" href="js/ui/rulesSummary.js">
     <link rel="modulepreload" href="js/ui/screens.js">
     <link rel="modulepreload" href="js/ui/tabs.js">
     <link rel="modulepreload" href="js/ui/toast.js">
@@ -125,6 +130,8 @@
             <symbol id="icon-zap" viewBox="0 0 24 24">
                 <path d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"/>
             </symbol>
+            <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 2.5c2.5 2 5 3 8 3 .3 7-2 12.500-8 16-6-3.500-8.300-9-8-16 3 0 5.500-1 8-3z"/><path class="shield-shade" d="M12 2.500c2.500 2 5 3 8 3 .3 7-2 12.500-8 16z"/></symbol>
+            <symbol id="icon-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
             <symbol id="icon-check" viewBox="0 0 24 24">
                 <path d="M20 6 9 17l-5-5"/>
             </symbol>
@@ -167,6 +174,9 @@
             <svg class="icon icon-energy" aria-hidden="true"><use href="#icon-zap"></use></svg>
             <span class="stat-energy-value">0</span>
         </div>
+        <div class="stat-group stat-parries" role="img" hidden>
+            <span class="parry-icons"></span>
+        </div>
     </div>
     <div id="stats-p1" class="stats-container player-stats">
         <div class="stat-group stat-hearts">
@@ -179,11 +189,22 @@
             <svg class="icon icon-energy" aria-hidden="true"><use href="#icon-zap"></use></svg>
             <span class="stat-energy-value">0</span>
         </div>
+        <div class="stat-group stat-parries" role="img" hidden>
+            <span class="parry-icons"></span>
+        </div>
     </div>
     <div id="ui-container" class="action-bar">
         <button type="button" class="btn-action" data-action="mouvement">
             <svg class="icon action-icon action-icon-footprints" aria-hidden="true"><use href="#icon-footprints"></use></svg>
             <span class="action-label" data-i18n="action_move">Déplacement</span>
+            <!-- Parade : glisser le bouton vers le haut. Une fois choisie, le bouton devient « Parade », à valider comme la recharge -->
+            <svg class="icon action-icon action-icon-shield" aria-hidden="true"><use href="#icon-shield"></use></svg>
+            <span class="action-label action-parry" data-i18n="action_parry">Parade</span>
+            <span id="parry-hint" class="action-hint" role="status"></span>
+            <span id="parry-badge" class="parry-badge" hidden>
+                <svg class="icon parry-arrow" aria-hidden="true"><use href="#icon-up"></use></svg>
+                <svg class="icon action-icon parry-badge-icon" aria-hidden="true"><use href="#icon-shield"></use></svg>
+            </span>
         </button>
         <button type="button" class="btn-action" data-action="attaque_normale">
             <svg class="icon action-icon action-icon-sword" aria-hidden="true"><use href="#icon-sword"></use></svg>
@@ -345,6 +366,7 @@
                 <div class="chip-row">
                     <button id="btn-preset-1" class="btn-menu btn-green btn-chip" data-i18n="btn_preset_1">Classique</button>
                     <button id="btn-preset-2" class="btn-menu btn-green btn-chip inactive" data-i18n="btn_preset_2">BPM Rapide</button>
+                    <button id="btn-preset-3" class="btn-menu btn-green btn-chip inactive" data-i18n="btn_preset_3">Tactique</button>
                     <button id="btn-custom-rules" class="btn-menu btn-green btn-chip full inactive" data-i18n="btn_custom_rules">Personnaliser</button>
                 </div>
 
@@ -371,6 +393,10 @@
                         <input type="number" id="setting-ult" class="input-code" value="6" min="0" max="20">
                     </div>
                     <div class="setting-group">
+                        <label for="setting-parries" data-i18n="label_parries">Parades par joueur (0 à 5) :</label>
+                        <input type="number" id="setting-parries" class="input-code" value="0" min="0" max="5">
+                    </div>
+                    <div class="setting-group">
                         <label for="setting-bpm-queue" data-i18n="label_bpm_queue">Taille de la pile :</label>
                         <input type="number" id="setting-bpm-queue" class="input-code" value="0" min="0" max="4">
                     </div>
@@ -378,14 +404,43 @@
                         <label for="setting-queue-detailed" data-i18n="label_bpm_queue_detailed">Pile détaillée :</label>
                         <input type="checkbox" id="setting-queue-detailed" class="toggle">
                     </div>
+                    <p id="parries-note" class="parries-note" data-i18n="note_parries_detailed" hidden>Coups connus d'avance : parades à 0 conseillées.</p>
                     <div class="setting-group">
                         <label for="setting-move-range" data-i18n="label_move_range">Portée limitée :</label>
                         <input type="checkbox" id="setting-move-range" class="toggle">
                     </div>
-                    <div class="setting-group">
-                        <label for="setting-fall-damage" data-i18n="label_fall_damage">Dégâts de chute :</label>
-                        <input type="checkbox" id="setting-fall-damage" class="toggle" checked>
-                    </div>
+                    <!-- Relief : section repliée, seulement pour les cartes à plusieurs niveaux -->
+                    <details id="relief-rules" class="relief-rules">
+                        <summary data-i18n="relief_title">Relief</summary>
+                        <div class="setting-group">
+                            <label for="setting-fall-damage" data-i18n="label_fall_damage">Dégâts de chute :</label>
+                            <input type="checkbox" id="setting-fall-damage" class="toggle" checked>
+                        </div>
+                        <div class="setting-group">
+                            <label for="setting-height" data-i18n="label_height">Avantage de hauteur :</label>
+                            <input type="checkbox" id="setting-height" class="toggle">
+                        </div>
+                        <!-- Réglages de la hauteur : chances de faire tous les dégâts (la moitié est ce qui reste) -->
+                        <div id="height-settings">
+                            <div class="odds-table">
+                                <div class="odds-head">
+                                    <span>%</span>
+                                    <span data-i18n="odds_full">Dégâts</span>
+                                    <span data-i18n="odds_half">½ dégâts</span>
+                                </div>
+                                <div class="odds-row">
+                                    <span data-i18n="odds_level_1">+1</span>
+                                    <input type="number" class="input-code odds-full" value="75" min="0" max="100" data-i18n-label="odds_level_1 odds_full">
+                                    <output class="odds-half">25 %</output>
+                                </div>
+                                <div class="odds-row">
+                                    <span data-i18n="odds_level_2">+2</span>
+                                    <input type="number" class="input-code odds-full" value="50" min="0" max="100" data-i18n-label="odds_level_2 odds_full">
+                                    <output class="odds-half">50 %</output>
+                                </div>
+                            </div>
+                        </div>
+                    </details>
                     
                     <!-- SECTION BPM  -->
                     <hr class="menu-sep">
@@ -420,6 +475,20 @@
             
         </div>
         
+        <!-- RÈGLES DE L'HÔTE, lues par l'invité avant le combat (js/ui/rulesSummary.js) -->
+        <div id="menu-host-rules" class="menu-actions" hidden>
+            <h2 class="menu-title" data-i18n="host_rules_title">Règles de la salle</h2>
+            <dl id="host-rules-list" class="host-rules"></dl>
+            <button id="btn-host-rules-ready" class="btn-menu btn-green" data-i18n="btn_ready">Prêt !</button>
+            <button id="btn-host-rules-leave" class="btn-menu btn-blue" data-i18n="btn_tutorial_quit">Quitter</button>
+        </div>
+
+        <!-- DÉCOMPTE avant une partie en ligne -->
+        <div id="countdown" class="countdown" role="status" hidden>
+            <p id="countdown-text"></p>
+            <b id="countdown-value">3</b>
+        </div>
+
         <!-- MENU DES TUTORIELS -->
         <div id="menu-tutorial" class="menu-actions" hidden>
             <h2 class="menu-title" data-i18n="tutorial_title">Tutoriels</h2>

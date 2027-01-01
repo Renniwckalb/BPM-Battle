@@ -170,6 +170,7 @@ export default class Renderer {
         const playerOf = g => (g === this.engine.gridPlayer1 ? this.engine.p1 : this.engine.p2);
         opponent.draw(ctx, [playerOf(opponent)]);
         mine.draw(ctx, [playerOf(mine)]);
+        effects.topLimit = this.camera.toWorld(0, this.getFreeView().top).y;
         effects.draw(ctx, dt);
 
         if (GameConfig.MODE_BPM) {

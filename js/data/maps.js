@@ -1,3 +1,5 @@
+import { parseCell } from './tileTypes.js';
+
 // --- CARTES (forme et relief des îles) ---
 // Ajouter une carte = ajouter une entrée à LayoutPresets ; GameConfig.MAP_LAYOUT choisit celle des parties.
 
@@ -21,8 +23,21 @@ export const LayoutPresets = {
         ["stone:3", "stone:2", 1],
         ["meadow",  1,         1],
         [1,         1,         "wood"]
+    ],
+    // Un creux au centre (départ des joueurs), un anneau de pierre, et quatre sommets en bois dans les coins
+    arenaLayout : [
+        ["wood:3",  "stone:2", "wood:3"],
+        ["stone:2", "stone",   "stone:2"],
+        ["wood:3",  "stone:2", "wood:3"]
     ]
 };
+
+/**
+ * Indique si une carte a plusieurs niveaux (sinon, les règles de hauteur n'y changent rien)
+ * @param {string} id : Clé de LayoutPresets
+ * @return {boolean} Vrai si au moins une case est surélevée
+ */
+export const hasRelief = id => (LayoutPresets[id] || []).flat().some(cell => parseCell(cell).height > 1);
 
 /**
  * Génère une matrice carrée remplie de cases actives (1)

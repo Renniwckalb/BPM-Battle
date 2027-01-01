@@ -51,6 +51,7 @@ export default class Grid {
 
         this.selectedCol = -1;
         this.selectedRow = -1;
+        this.aim = null;   // Attaque en cours de visée (voir aimAt)
     }
 
     /**
@@ -165,10 +166,12 @@ export default class Grid {
     /**
      * Met en surbrillance toutes les cases où le joueur peut se déplacer.
      * @param {Player} player : Joueur souhaitant se déplacer
+     * @param {boolean} [own=false] : Propose aussi sa propre case (parade sur place)
      */
-    highlightValidMoves(player) {
+    highlightValidMoves(player, own = false) {
         this.clearHighlights();
         SpecialRules.getReachableCells(player).toArray().forEach(cell => this.mark(cell, TILE_STATE.REACHABLE, cell.damage));
+        if (own) this.mark({ col: player.col, row: player.row }, TILE_STATE.REACHABLE);
     }
 
     /**
@@ -181,8 +184,11 @@ export default class Grid {
     /**
      * Marque la zone visée (survol pendant une attaque ou un déplacement) ; liste vide pour l'effacer.
      * @param {Array<{col: number, row: number, damage?: number}>} cells : Cases visées (sans damage : dégâts de chute conservés)
+     * @param {{attacker: Player|null, pointed: Tile|null, ultimate?: boolean}|null} [aim=null] : Joueur qui attaque (chances de
+     *        toucher ; null pour un déplacement), attaque ultime ou non, et case sous le doigt ou la souris, dont les informations passent dans une bulle
      */
-    aimAt(cells) {
+    aimAt(cells, aim = null) {
+        this.aim = aim;
         this.unmark(TILE_STATE.AIMED);
         cells.forEach(cell => this.mark(cell, TILE_STATE.AIMED, cell.damage));
     }
@@ -200,6 +206,7 @@ export default class Grid {
      * Réinitialise toutes les surbrillances (déplacement, cibles, visée).
      */
     clearHighlights() {
+        this.aim = null;
         this.unmark(TILE_STATE.REACHABLE | TILE_STATE.TARGETABLE | TILE_STATE.AIMED);
         this.damages.fill(0);
     }

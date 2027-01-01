@@ -66,6 +66,7 @@ export function showMainMenu(targetMenu = "base") {
     DOM.menuBase.hidden = true;
     DOM.menuMultiplayer.hidden = true;
     DOM.menuSettings.hidden = true;
+    DOM.menuHostRules.hidden = true;
     DOM.menuTutorial.hidden = true;
     DOM.menuOptions.hidden = true;
     if (DOM.menuPersonalization) DOM.menuPersonalization.hidden = true;

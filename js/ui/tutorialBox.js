@@ -3,7 +3,7 @@
 //
 // Les textes (js/data/lang/) acceptent deux notations :
 //   {mouvement}      : nom du bouton d'action, suivi de sa touche sur PC
-//   [Touche|Clique]  : premier mot au doigt, second à la souris
+//   [Touche|Clique]  : premier texte au doigt, second à la souris (ils peuvent contenir {mouvement})
 
 import { DOM } from './dom.js';
 import { getText, hasText } from './lang.js';
@@ -19,20 +19,28 @@ import { isTouch } from '../core/inputDevice.js';
  */
 export function renderRichText(el, text) {
     el.replaceChildren();
+    appendRichText(el, text);
+}
+
+/** Ajoute un texte à la suite (voir renderRichText) */
+function appendRichText(el, text) {
     let last = 0;
     for (const match of text.matchAll(/\{(\w+)\}|\[([^|\]]*)\|([^\]]*)\]/g)) {
         el.append(text.slice(last, match.index));
         last = match.index + match[0].length;
         const [, action, touchText, mouseText] = match;
         if (!action) {
-            el.append(isTouch() ? touchText : mouseText);
+            appendRichText(el, isTouch() ? touchText : mouseText);
             continue;
         }
-        const button = DOM.boutons.find(btn => btn.dataset.action === action);
+        // La parade partage le bouton de Déplacement
+        const labelEl = action === "parade"
+            ? DOM.btnMove.querySelector(".action-parry")
+            : DOM.boutons.find(btn => btn.dataset.action === action).querySelector(".action-label");
         const name = document.createElement("span");
         name.className = "tut-action";
         const label = document.createElement("b");
-        label.textContent = getText(button.querySelector(".action-label").dataset.i18n);
+        label.textContent = getText(labelEl.dataset.i18n);
         name.append(label);
         if (!isTouch()) {
             const key = document.createElement("kbd");
@@ -72,7 +80,7 @@ function getMessage({ key, phase, action }) {
  * @param {number} state.total : Nombre d'étapes
  * @param {boolean} state.info : Simple message, un appui passe à la suite
  * @param {string|null} state.button : Bouton d'action à mettre en avant
- * @param {string|null} state.hud : Panneaux à mettre en avant ("hearts" ou "energy")
+ * @param {string|null} state.hud : Panneaux à mettre en avant ("hearts", "energy" ou "parries")
  */
 export function showTutorial(state) {
     DOM.tutorialBox.hidden = false;
@@ -106,10 +114,12 @@ export function shakeTutorial() {
 /**
  * Met en avant un bouton d'action et des panneaux
  * @param {string|null} action : Bouton d'action
- * @param {string|null} hud : "hearts" ou "energy"
+ * @param {string|null} hud : "hearts", "energy" ou "parries"
  */
 function highlight(action, hud) {
-    DOM.boutons.forEach(btn => btn.classList.toggle("btn-tutorial-highlight", btn.dataset.action === action));
+    const target = action === "parade" ? "mouvement" : action;
+    DOM.boutons.forEach(btn => btn.classList.toggle("btn-tutorial-highlight", btn.dataset.action === target));
+    DOM.parriesP1.classList.toggle("highlight-ui", hud === "parries");
     [DOM.heartsP1Container, DOM.heartsP2Container].forEach(el => el.classList.toggle("highlight-ui", hud === "hearts"));
     [DOM.energyP1Container, DOM.energyP2Container].forEach(el => el.classList.toggle("highlight-ui", hud === "energy"));
 }

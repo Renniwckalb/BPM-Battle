@@ -1,18 +1,24 @@
 // --- TOUCHES DU CLAVIER (sauvegardées dans le navigateur) ---
-// Une touche par bouton d'action (data-action dans index.html). Une touche est mémorisée par le caractère
+// Une touche, ou une combinaison ("shift+a"), par action (data-action dans index.html, et la parade). Une touche est mémorisée par le caractère
 // qu'elle produit (event.key en minuscules) : ce qui est affiché est toujours ce qui est écrit sur le clavier.
 
 const STORAGE_KEY = "bpm_keys";
 
 /** Actions associables, dans l'ordre de la barre en paysage (celle d'un PC) */
-const ACTIONS = ["mouvement", "attaque_normale", "recharge", "attaque_special", "attaque_special2", "attaque_ultime"];
+const ACTIONS = ["mouvement", "parade", "attaque_normale", "recharge", "attaque_special", "attaque_special2", "attaque_ultime"];
 
-/** Touches de base selon la langue : mêmes emplacements sur le clavier (AZERTY en français, QWERTY ailleurs) */
+/** Touches de base selon la langue, sans la parade (Maj + touche de déplacement) : mêmes emplacements sur le clavier (AZERTY en français, QWERTY ailleurs) */
 const DEFAULT_KEYS = { fr: "azeqsd", en: "qweasd", zh: "qweasd" };
 
 /** Touches réservées à la navigation, ou sans effet seules */
 const RESERVED = new Set(["escape", "enter", "tab", "shift", "control", "alt", "altgraph", "meta", "capslock", "numlock",
     "scrolllock", "contextmenu", "dead", "process", "unidentified"]);
+
+/** Raccourcis que le navigateur garde pour lui (fermer l'onglet, nouvel onglet, nouvelle fenêtre) */
+const BROWSER_KEYS = /^ctrl\+(shift\+)?[wtn]$/;
+
+/** Touche sans Ctrl, Alt ni Maj */
+const getBaseKey = key => key.replace(/^(ctrl\+)?(alt\+)?(shift\+)?(?=.)/, "");
 
 let language = "fr";
 let customKeys = loadKeys();   // null tant que le joueur n'a rien changé : les touches suivent alors la langue
@@ -22,7 +28,13 @@ const listeners = [];
 /** @return {Object<string, string>} Touches de base de la langue active (action → touche) */
 function getDefaultKeys() {
     const layout = DEFAULT_KEYS[language] || DEFAULT_KEYS.en;
-    return Object.fromEntries(ACTIONS.map((action, i) => [action, layout[i]]));
+    const buttons = ACTIONS.filter(action => action !== "parade");
+    return withParryKey(Object.fromEntries(buttons.map((action, i) => [action, layout[i]])));
+}
+
+/** Ajoute la touche de la parade si elle manque (touches sauvegardées avant son arrivée) */
+function withParryKey(map) {
+    return { ...map, parade: map.parade || `shift+${getBaseKey(map.mouvement)}` };
 }
 
 /**
@@ -36,8 +48,9 @@ function loadKeys() {
     } catch (e) {
         console.warn("Touches sauvegardées illisibles.", e);
     }
+    if (typeof saved?.mouvement === "string") saved = withParryKey(saved);
     const values = ACTIONS.map(action => saved?.[action]);
-    const valid = values.every(key => typeof key === "string" && key && !RESERVED.has(key)) && new Set(values).size === ACTIONS.length;
+    const valid = values.every(key => typeof key === "string" && key && !RESERVED.has(getBaseKey(key))) && new Set(values).size === ACTIONS.length;
     return valid ? Object.fromEntries(ACTIONS.map((action, i) => [action, values[i]])) : null;
 }
 
@@ -67,15 +80,19 @@ export function setKeysLanguage(lang) {
 }
 
 /**
- * Touche d'un événement clavier
+ * Touche ou combinaison d'un événement clavier
  * @param {KeyboardEvent} event : Événement
- * @return {string|null} Touche, ou null si elle ne peut pas être associée à une action
+ * @return {string|null} Touche (ex : "a", "shift+a", "ctrl+alt+b"), ou null si elle ne peut pas être associée à une action
  */
 export function readKey(event) {
     let key = event.key.toLowerCase();
     // Saisie chinoise active : le navigateur cache le caractère, on lit la touche physique
     if (key === "process" && event.code.startsWith("Key")) key = event.code.slice(3).toLowerCase();
-    return RESERVED.has(key) || /^f\d+$/.test(key) ? null : key;
+    if (RESERVED.has(key) || /^f\d+$/.test(key)) return null;
+    // AltGr compte comme Ctrl + Alt sous Windows, mais sert seulement à écrire un caractère
+    const altGr = event.getModifierState?.("AltGraph");
+    const combo = (event.ctrlKey && !altGr ? "ctrl+" : "") + (event.altKey && !altGr ? "alt+" : "") + (event.shiftKey ? "shift+" : "") + key;
+    return BROWSER_KEYS.test(combo) ? null : combo;
 }
 
 /** @return {string[]} Actions associables, dans l'ordre de la barre */
@@ -89,9 +106,11 @@ export const getKey = action => keys[action];
 
 /**
  * @param {string} key : Touche (voir readKey)
- * @return {string|undefined} Action associée
+ * @return {string|undefined} Action associée. Une combinaison avec Maj libre vaut la touche seule
  */
-export const getActionForKey = key => ACTIONS.find(action => keys[action] === key);
+export const getActionForKey = key => findAction(key) || (key?.startsWith("shift+") ? findAction(getBaseKey(key)) : undefined);
+
+const findAction = key => ACTIONS.find(action => keys[action] === key);
 
 /**
  * Associe une touche à une action. Si une autre action l'utilise déjà, les deux touches sont échangées.
@@ -99,8 +118,11 @@ export const getActionForKey = key => ACTIONS.find(action => keys[action] === ke
  * @param {string} key : Touche (voir readKey)
  */
 export function setKey(action, key) {
-    const other = getActionForKey(key);
+    const other = findAction(key);
     customKeys = { ...keys, ...(other && { [other]: keys[action] }), [action]: key };
+    // Parade jamais réglée à part : elle suit la touche de déplacement
+    const follow = `shift+${getBaseKey(key)}`;
+    if (action === "mouvement" && other !== "parade" && keys.parade === `shift+${getBaseKey(keys.mouvement)}` && !findAction(follow)) customKeys.parade = follow;
     saveKeys();
     refreshKeys();
 }

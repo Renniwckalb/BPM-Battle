@@ -4,7 +4,7 @@
 /**
  * Éléments d'un panneau de stats
  * @param {string} id : Identifiant du panneau ("stats-p1" ou "stats-p2")
- * @return {{root: HTMLElement, hearts: HTMLElement, heartIcons: Element[], extra: HTMLElement, energy: HTMLElement, energyValue: HTMLElement}}
+ * @return {{root: HTMLElement, hearts: HTMLElement, heartIcons: Element[], extra: HTMLElement, energy: HTMLElement, energyValue: HTMLElement, parries: HTMLElement, parryIcons: HTMLElement}}
  */
 function statsPanel(id) {
     const root = document.getElementById(id);
@@ -14,7 +14,9 @@ function statsPanel(id) {
         heartIcons: [...root.querySelectorAll(".icon-heart")],
         extra: root.querySelector(".stat-extra"),
         energy: root.querySelector(".stat-energy"),
-        energyValue: root.querySelector(".stat-energy-value")
+        energyValue: root.querySelector(".stat-energy-value"),
+        parries: root.querySelector(".stat-parries"),
+        parryIcons: root.querySelector(".parry-icons")
     };
 }
 
@@ -55,6 +57,15 @@ export const DOM = {
     codeDisplay: document.getElementById("room-code-display"),
     inputJoin: document.getElementById("input-join-code"),
     
+    // Règles de l'hôte (invité)
+    menuHostRules: document.getElementById("menu-host-rules"),
+    hostRulesList: document.getElementById("host-rules-list"),
+    btnHostRulesReady: document.getElementById("btn-host-rules-ready"),
+    btnHostRulesLeave: document.getElementById("btn-host-rules-leave"),
+    countdown: document.getElementById("countdown"),
+    countdownText: document.getElementById("countdown-text"),
+    countdownValue: document.getElementById("countdown-value"),
+
     // Menu de personnalisation
     menuPersonalization: document.getElementById("menu-personalization"),
     btnBackPersoPortrait: document.getElementById("btn-back-perso-portrait"),
@@ -72,6 +83,7 @@ export const DOM = {
     rulesContainer: document.getElementById("rules-container"),
     btnPreset1: document.getElementById("btn-preset-1"),
     btnPreset2: document.getElementById("btn-preset-2"),
+    btnPreset3: document.getElementById("btn-preset-3"),
     btnCustomRules: document.getElementById("btn-custom-rules"),
     customRulesContainer: document.getElementById("custom-rules-container"),
     mapOptions: document.getElementById("map-options"),
@@ -85,6 +97,8 @@ export const DOM = {
     settingAtk: document.getElementById("setting-atk"),
     settingSpe: document.getElementById("setting-spe"),
     settingUlt: document.getElementById("setting-ult"),
+    settingParries: document.getElementById("setting-parries"),
+    parriesNote: document.getElementById("parries-note"),
 
     // Ecran de fin
     endScreen: document.getElementById("end-screen"),
@@ -99,8 +113,12 @@ export const DOM = {
     // Écran de combat
     boutons: actionButtons,
     rechargeHint: document.getElementById("recharge-hint"),
+    parryHint: document.getElementById("parry-hint"),
+    parryBadge: document.getElementById("parry-badge"),
+    btnMove: actionButtons.find(btn => btn.dataset.action === "mouvement"),
     energyP1Container: STATS.p1.energy,
     energyP2Container: STATS.p2.energy,
+    parriesP1: STATS.p1.parries,
     heartsP1Container: STATS.p1.hearts,
     heartsP2Container: STATS.p2.hearts,
 
@@ -135,5 +153,14 @@ export const DOM = {
     
     bpmTempo: document.getElementById("setting-bpm-tempo"),
     moveRangeCheckbox: document.getElementById("setting-move-range"),
-    fallDamageCheckbox: document.getElementById("setting-fall-damage")
+    fallDamageCheckbox: document.getElementById("setting-fall-damage"),
+
+    // Règles de hauteur
+    reliefRules: document.getElementById("relief-rules"),
+    heightCheckbox: document.getElementById("setting-height"),
+    heightSettings: document.getElementById("height-settings"),
+    oddsRows: [...document.querySelectorAll(".odds-row")].map(row => ({
+        full: row.querySelector(".odds-full"),
+        half: row.querySelector(".odds-half")
+    }))
 };

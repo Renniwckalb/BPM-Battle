@@ -1,6 +1,7 @@
 import Grid from '../entities/grid.js';
 import Player from '../entities/player.js';
 import * as Combat from '../gameplay/combat.js';
+import { createSeed, createSharedRandom, getPlayerLevel, isSeed, isWorn, normalizeHeightRules } from '../gameplay/accuracy.js';
 import * as UI from '../ui/ui.js';
 import Renderer from '../render/renderer.js';
 import { effects } from '../render/effects.js';
@@ -13,7 +14,9 @@ import AudioManager from '../systems/audio.js';
 import { LayoutPresets } from '../data/maps.js';
 import { LESSONS } from '../data/lessons.js';
 import { SpecialRules } from '../gameplay/rules.js';
+import { normalizeParries, resetParries } from '../gameplay/parry.js';
 import { loadProfile } from './profile.js';
+import { needsParryHint } from './parryHint.js';
 import { countRecharge } from './rechargeHint.js';
 import { normalizeAttacks } from '../data/attacks.js';
 
@@ -32,9 +35,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function isValidAction(action) {
     if (!action) return false;
     if (action.type === "none" || action.type === "recharge") return true;
+    if (action.type === "parade" && action.col === undefined && action.row === undefined) return true;   // Sur place
     if (action.feint) return Combat.canFeint() && ["attaque_normale", "attaque_special", "attaque_ultime"].includes(action.type);
     if (action.type === "attaque_ultime" && !Array.isArray(action.ids)) return false;
-    return ["mouvement", "attaque_normale", "attaque_special", "attaque_ultime"].includes(action.type)
+    return ["mouvement", "parade", "attaque_normale", "attaque_special", "attaque_ultime"].includes(action.type)
         && Number.isInteger(action.col) && Number.isInteger(action.row);
 }
 
@@ -57,6 +61,9 @@ export default class GameEngine {
         this.myRole = null;
         this.localRematchReady = false;
         this.remoteRematchReady = false;
+        this.awaitingGuest = false;   // Hôte : l'invité lit les règles, la partie démarre quand il est prêt
+        this.earlyMessages = null;    // Décompte en cours : actions reçues avant le début de la partie (sinon null)
+        this.playHeldAction = () => {};   // Joue l'action visée par un doigt encore posé (donnée par js/systems/input.js)
         
         // Entités (mapId = carte de la partie en cours ; null = carte des règles)
         this.mapId = null;
@@ -156,7 +163,7 @@ export default class GameEngine {
      */
     startLesson(id) {
         const lesson = LESSONS.find(l => l.id === id);
-        updateConfig(lesson.rules);
+        updateConfig({ ...lesson.rules, PARRIES: lesson.parries || 0 });   // Parade : seulement dans sa leçon
         this.resetGame();
         UI.DOM.endScreen.hidden = true;
         this.startGame("tutorial", "p1", { map: lesson.map });
@@ -195,6 +202,10 @@ export default class GameEngine {
         this.p1.energy = 0;
         this.p2.hp = GameConfig.MAX_HP;
         this.p2.energy = 0;
+        this.p1.still = 0;
+        this.p2.still = 0;
+        resetParries(this.p1);
+        resetParries(this.p2);
         this.p1.moveTo(startCol, startRow);
         this.p2.moveTo(startCol, startRow);
         SpecialRules.initPlayer(this.p1);
@@ -243,6 +254,9 @@ export default class GameEngine {
      */
     returnToMainMenu(targetMenu = "base") {
         this.mapId = null;
+        this.awaitingGuest = false;
+        this.earlyMessages = null;
+        UI.cancelCountdown();
         this.resetGame();
         Network.closeNetwork();
         UI.showMainMenu(targetMenu);
@@ -266,12 +280,20 @@ export default class GameEngine {
         });
 
         const p2 = this.myRole === "p2";
-        if (action === "mouvement") {
-            (p2 ? this.gridPlayer2 : this.gridPlayer1).highlightValidMoves(p2 ? this.p2 : this.p1);
+        const me = p2 ? this.p2 : this.p1;
+        const mustMove = action === "parade" && isWorn(me, 1);
+        // Bouclier en transparence autour de son personnage : rien ne part vers l'adversaire avant le tour
+        this.p1.guardPreview = action === "parade" && !p2;
+        this.p2.guardPreview = action === "parade" && p2;
+        this.gridPlayer1.guarding = this.p1.guardPreview;
+        this.gridPlayer2.guarding = this.p2.guardPreview;
+        if (action === "mouvement" || action === "parade") {
+            (p2 ? this.gridPlayer2 : this.gridPlayer1).highlightValidMoves(me, action === "parade" && !mustMove);
         } else if (action && action.startsWith("attaque")) {
             (p2 ? this.gridPlayer1 : this.gridPlayer2).highlightTargets();
         }
-        UI.setActionMode(action);
+        const swipeTip = action === "mouvement" && me.parries > 0 && this.gameMode !== "tutorial" && needsParryHint();
+        UI.setActionMode(action, { mustMove, swipeTip });
         this.tutorial.onAction(action);
     }
 
@@ -318,28 +340,35 @@ export default class GameEngine {
      */
     handleNetworkData(data) {
         if (data.type === "config") {
-            if (this.gameMode === "pvp") return;   // Partie déjà lancée
-            updateConfig(data.settings);
+            if (this.gameMode === "pvp" || this.earlyMessages) return;   // Partie déjà lancée
+            updateConfig({ ...data.settings, ...normalizeHeightRules(data.settings), PARRIES: normalizeParries(data.settings?.PARRIES) });
             
             this.p1.specialAttacks = normalizeAttacks(data.p1Specials);
             if (data.p1Appearance) this.p1.setAppearance(data.p1Appearance);
 
-            const profile = loadProfile();
-            this.p2.specialAttacks = profile.attacks;
-            this.p2.setAppearance(profile.appearance);
-            Network.sendData({
-                type: "player_info",
-                p2Specials: profile.attacks,
-                p2Appearance: profile.appearance
+            UI.showHostRules(GameConfig, {
+                onLeave: () => this.returnToMainMenu("multiplayer"),
+                onReady: () => {
+                    const profile = loadProfile();
+                    this.p2.specialAttacks = profile.attacks;
+                    this.p2.setAppearance(profile.appearance);
+                    // L'hôte démarre en recevant ce message
+                    Network.sendData({
+                        type: "player_info",
+                        p2Specials: profile.attacks,
+                        p2Appearance: profile.appearance
+                    });
+                    this.startOnline("p2");
+                }
             });
-            
-            this.resetGame();
-            this.startGame("pvp", "p2");
         }
         else if (data.type === "player_info") {
-            // Le J1 reçoit et valide les attaques choisies par le J2
+            // L'invité est prêt : le J1 valide les attaques choisies par le J2, et la partie démarre
+            if (!this.awaitingGuest) return;
+            this.awaitingGuest = false;
             this.p2.specialAttacks = normalizeAttacks(data.p2Specials);
             if (data.p2Appearance) this.p2.setAppearance(data.p2Appearance);
+            this.startOnline("p1");
         }
         else if (data.type === "rematch") {
             this.remoteRematchReady = true;
@@ -349,10 +378,33 @@ export default class GameEngine {
             this.returnToMainMenu();
         } 
         else if (data.type === "action" || data.type === "bpm_action") {
-            if (!Number.isInteger(data.tick) || !isValidAction(data.action)) return;
+            if (!Number.isInteger(data.tick) || !isValidAction(data.action) || !isSeed(data.action.seed)) return;
+            if (this.earlyMessages) {
+                // Le décompte de l'adversaire a fini avant le nôtre
+                if (this.earlyMessages.length < 4) this.earlyMessages.push(data);
+                return;
+            }
             this.sync.receive(data.tick, data.action);
             this.resolveIfReady();
         }
+    }
+
+    /**
+     * Démarre une partie en ligne après un décompte, lancé chez les deux joueurs quand l'invité est prêt
+     * @param {string} role : Rôle du joueur local ("p1" = hôte, "p2" = invité)
+     */
+    startOnline(role) {
+        this.earlyMessages = [];
+        UI.showCountdown(role === "p1" ? "guest_ready" : "fight_soon", {
+            onStep: () => this.audio.play("tic"),
+            onEnd: () => {
+                const messages = this.earlyMessages;
+                this.earlyMessages = null;
+                this.resetGame();
+                this.startGame("pvp", role);
+                messages.forEach(data => this.handleNetworkData(data));
+            }
+        });
     }
 
     /**
@@ -360,6 +412,7 @@ export default class GameEngine {
      * @param {Object} action : Action du joueur local
      */
     commitTurnAction(action) {
+        action = { ...action, seed: createSeed() };   // Tirages du tour : voir createSharedRandom
         if (!this.sync.commit(action)) return;
         Network.sendData({
             type: GameConfig.MODE_BPM ? "bpm_action" : "action",
@@ -400,7 +453,7 @@ export default class GameEngine {
     get isBpmPvp() { return this.gameMode === "pvp" && GameConfig.MODE_BPM; }
 
     /**
-     * Action choisie mais pas validée quand le BOOM arrive : la recharge part quand même, une attaque devient une
+     * Action choisie mais pas validée quand le BOOM arrive : la recharge ou la parade part quand même, une attaque devient une
      * feinte (voir Combat.buildUnconfirmedAction). Le choix est alors consommé.
      * @return {Object|null} Action à jouer (null = rien)
      */
@@ -425,6 +478,7 @@ export default class GameEngine {
         if (this.isBpmPvp) {
             // Action déjà envoyée, l'adversaire n'a pas répondu : le choix éventuel est gardé pour le tour d'après
             if (this.sync.hasCommitted) return;
+            this.playHeldAction();
             const key = this.myRole === "p1" ? "currentP1Action" : "currentP2Action";
             const action = this[key] || this.takeUnconfirmedAction() || none;
             this[key] = null;
@@ -432,6 +486,7 @@ export default class GameEngine {
             return;
         }
 
+        this.playHeldAction();
         const p1Act = this.currentP1Action || this.takeUnconfirmedAction() || none;
         const p2Act = this.gameMode === "ai" ? Combat.generateAIPick(this.p1, this.p2) : this.currentP2Action || none;
         this.currentP1Action = null;
@@ -451,9 +506,12 @@ export default class GameEngine {
         // Partie quittée ou relancée pendant une pause : la suite du tour est abandonnée
         const session = this.turnSession;
 
-        // Mouvements
-        if (p1Act.type === "mouvement") Combat.executeAction(this.p1, p1Act);
-        if (p2Act.type === "mouvement") Combat.executeAction(this.p2, p2Act);
+        // Mouvements et parades (bouger remet le compteur de tours immobiles à zéro)
+        this.p1.still++;
+        this.p2.still++;
+        const moves = ["mouvement", "parade"];
+        if (moves.includes(p1Act.type)) Combat.executeAction(this.p1, p1Act);
+        if (moves.includes(p2Act.type)) Combat.executeAction(this.p2, p2Act);
         
         if (!isBpm) await wait(150);
         if (session !== this.turnSession) return;
@@ -471,8 +529,10 @@ export default class GameEngine {
         SpecialRules.onTurnEnd(this.p2, p2Act);
 
         // Attaques et file d'attente
-        let p1QueuedAttack = p1Act.type.startsWith("attaque") ? p1Act : null;
-        let p2QueuedAttack = p2Act.type.startsWith("attaque") ? p2Act : null;
+        // Le niveau de l'attaquant est retenu au lancement : bouger ensuite ne change pas les chances d'une attaque dans la pile
+        const launch = (act, player) => (act.type.startsWith("attaque") ? { ...act, level: getPlayerLevel(player) } : null);
+        let p1QueuedAttack = launch(p1Act, this.p1);
+        let p2QueuedAttack = launch(p2Act, this.p2);
 
         Combat.consumeAttackEnergy(this.p1, p1QueuedAttack);
         Combat.consumeAttackEnergy(this.p2, p2QueuedAttack);
@@ -491,8 +551,11 @@ export default class GameEngine {
         }
         this.queueSlideAnim = 1.0;
 
-        this.p1Strikes = Combat.applyAttack(p1IncomingAttack, this.p1Strikes, this.p2, this.gridPlayer2);
-        this.p2Strikes = Combat.applyAttack(p2IncomingAttack, this.p2Strikes, this.p1, this.gridPlayer1);
+        // En ligne, les deux appareils doivent tirer les mêmes nombres : toujours un par joueur, joueur 1 d'abord
+        const random = this.gameMode === "pvp" ? createSharedRandom(p1Act.seed, p2Act.seed) : Math.random;
+        const p1Roll = random(), p2Roll = random();
+        this.p1Strikes = Combat.applyAttack(p1IncomingAttack, this.p1Strikes, this.p1, this.p2, this.gridPlayer2, p1Roll);
+        this.p2Strikes = Combat.applyAttack(p2IncomingAttack, this.p2Strikes, this.p2, this.p1, this.gridPlayer1, p2Roll);
 
         await wait(300);
         if (session === this.turnSession) this.finalizeTurnResolution(p1Act);
@@ -518,8 +581,8 @@ export default class GameEngine {
         } else {
             // Action choisie en attendant l'adversaire (BPM en ligne) : elle reste verrouillée pour le prochain "boom"
             this.isResolving = this.isBpmPvp && !!(this.currentP1Action || this.currentP2Action);
-            // Déplacement sélectionné mais pas encore joué (mode BPM) : la portée a pu changer
-            if (this.actionActuelle === "mouvement") this.setAction("mouvement");
+            // Déplacement ou parade sélectionné mais pas encore joué (mode BPM) : la portée a pu changer
+            if (["mouvement", "parade"].includes(this.actionActuelle)) this.setAction(this.actionActuelle);
             this.sync.next();
             if (tutorial) this.tutorial.verifyTurn(p1Act);
         }

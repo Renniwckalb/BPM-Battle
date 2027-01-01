@@ -17,6 +17,8 @@ export const SpecialRules = {
      */
     initPlayer(player) {
         player.moveRange = GameConfig.LIMITED_MOVE_RANGE ? 1 : Infinity;
+        // Départ dans un creux (carte Arène) : de quoi monter d'un niveau, sinon aucun déplacement possible au premier tour
+        if (!this.getReachableCells(player).toArray().length) player.moveRange = 2;
     },
 
     /**
@@ -128,7 +130,8 @@ export const SpecialRules = {
     onTurnEnd(player, action) {
         if (!GameConfig.LIMITED_MOVE_RANGE) return;
 
-        if (action && action.type === "mouvement") {
+        // Parade avec déplacement : elle compte comme un déplacement si le joueur a vraiment bougé
+        if (action && (action.type === "mouvement" || (action.type === "parade" && player.still === 0))) {
             player.moveRange = 1;
         } else {
             const maxGridRange = (player.grid.cols - 1) + (player.grid.rows - 1);

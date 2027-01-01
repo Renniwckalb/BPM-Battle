@@ -3,6 +3,7 @@ import { normalizeAttacks } from '../data/attacks.js';
 import { drawCharacter, normalizeAppearance } from '../render/character/index.js';
 import { frameEase } from '../render/easing.js';
 import { getEffectPower } from '../core/effectSettings.js';
+import { drawGuard } from '../render/guard.js';
 
 export default class Player {
     /**
@@ -19,6 +20,9 @@ export default class Player {
         this.appearance = normalizeAppearance(typeof look === "string" ? { color: look } : look);
         this.hp = GameConfig.MAX_HP;
         this.energy = 0;
+        this.still = 0;        // Tours d'affilée sans bouger (usure des cases hautes, voir js/gameplay/accuracy.js)
+        this.parries = GameConfig.PARRIES;   // Parades restantes (voir js/gameplay/parry.js)
+        this.parrying = false;               // En garde pendant ce tour
         this.specialAttacks = normalizeAttacks();   // Boutons Spécial 1 et Spécial 2
 
         this.width = width;
@@ -29,8 +33,13 @@ export default class Player {
         this.visualCol = startCol;
         this.visualRow = startRow;
         this.hurtUntil = 0;
+        this.hpHoldUntil = 0;  // Jusque-là, les cœurs affichés ne bougent pas
         this.hurtAt = 0;       // Début du dernier coup reçu (tremblement)
         this.bounceAt = 0;     // Début du dernier rebond
+        this.dodgeAt = 0;      // Début de la dernière esquive
+        this.guardAt = 0;      // Début de la dernière parade
+        this.guardResult = null;       // "success", "broken" ou null (rien reçu)
+        this.guardPreview = false;     // Parade choisie mais pas encore jouée (écran du joueur seulement)
 
         this.moveRange = 1;
 
@@ -52,16 +61,20 @@ export default class Player {
     }
 
     /**
-     * Déclenche le flash de dégâts sur l'avatar
-     * @param {number} [duration=150] : Durée du flash en millisecondes
+     * Flash blanc et tremblement du coup reçu
+     * @param {number} [delay=0] : Retard (ms) : le coup renvoyé par une parade met un instant à arriver
      */
-    flashDamage(duration = 150) {
-        this.hurtAt = Date.now();
-        this.hurtUntil = this.hurtAt + duration;
+    flashDamage(delay = 0) {
+        this.hurtAt = Date.now() + delay;
+        this.hurtUntil = this.hurtAt + 150;
+        this.hpHoldUntil = this.hurtAt;   // Les cœurs affichés attendent aussi
     }
 
     /** Fait rebondir l'avatar sur place */
     bounce() { this.bounceAt = Date.now(); }
+
+    /** Fait faire un écart sur le côté à l'avatar (attaque ratée) */
+    dodge() { this.dodgeAt = Date.now(); }
 
     /**
      * Retourne la colonne actuelle du joueur
@@ -165,23 +178,26 @@ export default class Player {
 
         // Petit saut pendant le déplacement + respiration au repos
         const moving = Math.min(1, Math.abs(this.col - this.visualCol) + Math.abs(this.row - this.visualRow));
-        const hop = Math.sin(moving * Math.PI) * cs * 0.16;
         const now = Date.now();
         let squash = moving > 0.02 ? -0.06 : Math.sin(now / 380) * 0.04;
         const power = getEffectPower("visual");
+        const dodge = (now - this.dodgeAt) / 420;
+        const sidestep = dodge < 1 ? Math.sin(dodge * Math.PI) * cs * power : 0;
+        const hop = Math.sin(moving * Math.PI) * cs * 0.16 + sidestep * 0.1;
         const bounce = (now - this.bounceAt) / 380;
         if (bounce < 1) squash += Math.sin(bounce * Math.PI * 3) * (1 - bounce) * 0.24 * power;
         const hit = (now - this.hurtAt) / 300;
-        const tremble = hit < 1 ? Math.sin(hit * Math.PI * 7) * (1 - hit) * cs * 0.08 * power : 0;
+        const tremble = hit >= 0 && hit < 1 ? Math.sin(hit * Math.PI * 7) * (1 - hit) * cs * 0.08 * power : 0;
 
         drawCharacter(ctx, {
-            x: center.x + tremble,
+            x: center.x + tremble + sidestep * 0.24,
             y: center.y,
             size: cs * 0.44 * this.width,
             appearance: this.appearance,
             hop,
             squash,
-            hurt: now < this.hurtUntil
+            hurt: now >= this.hurtAt && now < this.hurtUntil
         });
+        drawGuard(ctx, this, center, cs, now);
     }
 }

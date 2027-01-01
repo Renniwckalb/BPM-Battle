@@ -33,9 +33,10 @@ function createPreview(layout) {
  * Crée le sélecteur de carte
  * @param {HTMLElement} container : Élément qui accueille les boutons
  * @param {string} selected : Carte choisie au départ (clé de LayoutPresets)
- * @return {{get: Function}} Contrôle du sélecteur
+ * @param {Function} [onChange] : Appelée quand la carte change
+ * @return {{get: Function, set: Function}} Contrôle du sélecteur
  */
-export function createMapPicker(container, selected) {
+export function createMapPicker(container, selected, onChange) {
     const buttons = Object.entries(LayoutPresets).map(([id, layout]) => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -45,8 +46,7 @@ export function createMapPicker(container, selected) {
         label.innerText = getText(label.dataset.i18n);
         btn.append(createPreview(layout), label);
         btn.addEventListener("click", () => {
-            selected = id;
-            refresh();
+            set(id);
         });
         container.appendChild(btn);
         return { btn, id };
@@ -61,5 +61,12 @@ export function createMapPicker(container, selected) {
     }
     refresh();
 
-    return { get: () => selected };
+    /** Choisit une carte */
+    function set(id) {
+        selected = id;
+        refresh();
+        onChange?.();
+    }
+
+    return { get: () => selected, set };
 }

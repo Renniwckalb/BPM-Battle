@@ -4,7 +4,7 @@
 
 import { getEffectPower, onEffectsChange } from '../core/effectSettings.js';
 
-const SOUNDS = ["tic", "boom", "charge", "move", "strike", "whoosh", "special", "ultimate", "hurt", "death", "success",
+const SOUNDS = ["tic", "boom", "charge", "move", "strike", "whoosh", "parry", "special", "ultimate", "hurt", "death", "success",
     "win", "lose", "draw", "select", "back"];
 const FOLDER = "./assets/sounds/";
 const HEADROOM = 0.72;      // Marge pour que plusieurs sons joués ensemble ne saturent pas

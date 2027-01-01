@@ -103,6 +103,15 @@ export const SOUNDS = {
     // Attaque dans le vide : souffle doux qui monte puis s'éteint, sans impact
     whoosh: { level: LEVEL - 6, lowpass: 2200, layers: [{ file: "swing.wav" }] },
 
+
+    // Parade réussie : choc sec sur le bouclier, puis deux notes claires (la puis ré) qui repartent vers l'adversaire
+    parry: {
+        level: LEVEL - 1, drive: 1.3, layers: [
+            { gain: 0.8, wave_type: NOISE, p_base_freq: hz(1600), p_env_sustain: sec(0.008), p_env_decay: sec(0.05), p_hpf_freq: 0.25 },
+            tone("A5", 0, 0.03, 0.1, 0.9), tone("D6", 0.07, 0.05, 0.3, 1.1), soft("D5", 0, 0.25, 0.7)
+        ]
+    },
+
     // Attaque spéciale : arpège rapide qui monte, joué en plus du coup (ou du souffle)
     special: {
         level: LEVEL - 3, layers: [

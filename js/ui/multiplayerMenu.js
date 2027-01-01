@@ -43,8 +43,10 @@ export function setupMultiplayerMenu(engine) {
                     p1Appearance: profile.appearance
                 });
                 
-                engine.resetGame();
-                engine.startGame("pvp", "p1");
+                // La partie démarre quand l'invité a lu les règles (message player_info, voir engine.js)
+                engine.awaitingGuest = true;
+                delete DOM.codeDisplay.dataset.code;
+                DOM.codeDisplay.innerText = getText("waiting_guest");
             },
             (data) => engine.handleNetworkData(data),
             (err) => {

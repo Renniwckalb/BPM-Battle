@@ -103,6 +103,46 @@
     border-top-color: var(--plum);
     transform: translateX(-50%);
 }
+/* Parade : pastille bleue qui dépasse du bouton Déplacement, à tirer vers le haut (--pull : avancée du geste, 0 à 1) */
+.btn-action[data-action="mouvement"] { touch-action: none; }
+.action-icon-shield, .action-parry { display: none; }
+.action-icon-shield { stroke: #FFFFFF; fill: rgba(255, 255, 255, 0.3); }
+.parry-badge {
+    position: absolute;
+    top: -18px;
+    right: 5px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    padding: 2px 5px 3px;
+    color: #FFFFFF;
+    background: var(--guard-dark);
+    border: 2px solid var(--plum);
+    border-radius: 9px;
+    transform: translateY(calc(var(--pull, 0) * -14px)) scale(calc(1 + var(--pull, 0) * 0.25));
+}
+.parry-badge[hidden] { display: none; }
+.parry-badge .icon { stroke: #FFFFFF; stroke-width: 3.5; filter: none; }
+.parry-badge .parry-badge-icon { width: 15px; height: 15px; fill: rgba(255, 255, 255, 0.3); }
+.parry-arrow { width: 11px; height: 11px; animation: parry-pull 1.6s ease-in-out infinite; }
+@keyframes parry-pull { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(-2px); } }
+.parry-badge.empty, .btn-action.disabled .parry-badge { background: #8C7F86; }
+.parry-badge.empty .parry-arrow { visibility: hidden; }
+body[data-action="parade"] .btn-action[data-action="mouvement"] {
+    color: #FFFFFF;
+    background: var(--guard-dark);
+    box-shadow: inset 0 -4px 0 var(--guard-deep), 0 3px 0 var(--plum);
+    animation: parry-press 1.1s ease-in-out infinite;
+}
+body[data-action="parade"] .btn-action[data-action="mouvement"] :is(.action-icon-footprints, .action-label:not(.action-parry), .parry-badge, .key-hint) { display: none; }
+body[data-action="parade"] .btn-action[data-action="mouvement"] :is(.action-icon-shield, .action-parry) { display: block; }
+body:not([data-action="parade"], [data-parry-tip]) #parry-hint { display: none; }
+/* Aide du geste : au-dessus de la pastille, sans la cacher */
+body[data-parry-tip] #parry-hint { bottom: calc(100% + 30px); }
+@keyframes parry-press {
+    0%, 100% { transform: none; }
+    50% { transform: scale(1.07); box-shadow: inset 0 -4px 0 var(--guard-deep), 0 3px 0 var(--plum), 0 0 18px 4px rgba(141, 175, 206, 0.9); }
+}
 .btn-action.disabled {
     color: #8C7F86;
     background: #CFC6B4;
@@ -119,6 +159,9 @@
 
 /* Touche du clavier : seulement à la souris (js/core/inputDevice.js), inutile au doigt */
 .key-hint { display: none; }
+/* Combinaison de la parade : dans sa pastille, à la place de la flèche */
+body[data-input="mouse"] .parry-badge .key-hint { position: static; order: 1; min-width: 0; padding: 0 1px; background: none; }
+body[data-input="mouse"] .parry-arrow { display: none; }
 body[data-input="mouse"] .key-hint {
     display: block;
     position: absolute;
@@ -175,6 +218,8 @@ body[data-input="mouse"] .key-hint {
     /* Bulle à gauche du panneau de vie, pour ne pas cacher l'énergie */
     .btn-action.actif .action-hint { --hint-shift: 0; left: auto; right: 46px; }
     .action-hint::after { left: auto; right: 12px; }
+    #parry-hint { left: 0; right: auto; }
+    #parry-hint::after { left: 30px; right: auto; }
 }
 
 /* --- Panneaux de stats (cœurs + énergie), bordure à la couleur du joueur --- */
@@ -217,6 +262,15 @@ body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(12px, env(
     border-top: 2px dashed #C49A6C;
     border-radius: 0 0 10px 10px;
 }
+/* Parades restantes : un bouclier par parade */
+.stat-parries { padding: 5px 4px 2px; border-top: 2px dashed #C49A6C; border-radius: 0 0 10px 10px; }
+.stat-parries[hidden] { display: none; }
+.icon-shield { width: clamp(16px, 4.9vw, 22px); height: clamp(16px, 4.9vw, 22px); fill: var(--guard); }
+.shield-shade { fill: var(--guard-deep); fill-opacity: var(--shade, 0.35); stroke: none; }
+.parry-icons { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.parry-icons .icon-shield { transition: fill 0.2s, opacity 0.2s; }
+.parry-icons .used { --shade: 0; fill: none; opacity: 0.4; }
+.stat-parries.spent { animation: energy-gain 0.4s cubic-bezier(.2, 1.6, .4, 1); }
 .stat-group.highlight-ui { animation: hud-glow-soft 1.4s ease-in-out infinite; }
 
 .icon-heart { width: clamp(18px, 5vw, 24px); height: clamp(18px, 5vw, 24px); fill: #CB878C; }
@@ -238,7 +292,7 @@ body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(12px, env(
 /* --- Action sélectionnée (body[data-action], voir js/ui/hud.js : setActionMode) --- */
 body[data-action="mouvement"] #gameCanvas { cursor: pointer; }
 body[data-action^="attaque"] #gameCanvas { cursor: crosshair; }
-body[data-action="recharge"] #gameCanvas { cursor: pointer; }
+body:is([data-action="recharge"], [data-action="parade"]) #gameCanvas { cursor: pointer; }
 /* Recharge : léger halo qui respire sur les bords de l'écran = « touchez n'importe où » */
 body[data-action="recharge"]::after {
     content: "";
@@ -426,6 +480,9 @@ body[data-action="recharge"]::after {
     .stat-group { flex-direction: row; }
     .stat-energy { padding: 3px 6px 3px 8px; border-top: 0; border-left: 2px dashed #C49A6C; border-radius: 0 10px 10px 0; }
     .stat-extra { margin: 0 0 0 2px; }
+    .stat-parries { padding: 3px 4px 3px 7px; border-top: 0; border-left: 2px dashed #C49A6C; border-radius: 0 10px 10px 0; }
+    .parry-icons { flex-direction: row; gap: 1px; }
+    .parry-icons .icon-shield { width: 15px; height: 15px; }
     .player-stats { bottom: calc(max(8px, env(safe-area-inset-bottom)) + 78px); }
     body:has(#tutorial-box:not([hidden])) .opponent-stats { top: calc(max(8px, env(safe-area-inset-top)) + 78px); }
     .action-bar { bottom: max(8px, env(safe-area-inset-bottom)); padding: 6px; gap: 6px; }
